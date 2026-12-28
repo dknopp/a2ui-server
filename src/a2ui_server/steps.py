@@ -74,7 +74,7 @@ class Step(Protocol):
     name: str
 
     def check(self) -> Status:
-        """Report the current state without changing anything."""
+        """Report the current state without changing anything; raise StepError if it can't be read."""
 
     def apply(self) -> None:
         """Make the change check() described; raise StepError if it fails."""
@@ -119,7 +119,10 @@ def run_steps(steps: Sequence[Step], mode: Mode, report: Reporter) -> list[StepR
 
 
 def _run_step(step: Step, apply_changes: bool) -> StepResult:
-    status = step.check()
+    try:
+        status = step.check()
+    except StepError as error:
+        return StepResult(step.name, Status.fail(str(error)))
     if status.state is not State.CHANGE or not apply_changes:
         return StepResult(step.name, status)
     try:

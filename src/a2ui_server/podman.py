@@ -38,7 +38,11 @@ def image_tag(settings: Settings) -> str:
 
 def is_rootless(runner: Runner) -> bool:
     """True if Podman runs containers as an ordinary user, here or in its machine."""
-    return runner.run(["podman", "info", "--format", "{{.Host.Security.Rootless}}"]).stdout.strip() == "true"
+    result = runner.run(["podman", "info", "--format", "{{.Host.Security.Rootless}}"])
+    if not result.ok:
+        # A guess would give the container the wrong user.
+        raise StepError(f"podman info failed:\n{result.summary()}")
+    return result.stdout.strip() == "true"
 
 
 def user_options(settings: Settings, rootless: bool) -> list[str]:

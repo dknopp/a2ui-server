@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
+
+# No connection, or something on the port that doesn't speak HTTP.
+UNREACHABLE = (OSError, http.client.HTTPException)
 
 
 class CanvasError(Exception):
@@ -16,7 +20,7 @@ def health_answers(page_url: str, timeout: float = 3.0) -> bool:
     try:
         with urllib.request.urlopen(f"{page_url}/api/health", timeout=timeout) as response:
             return json.loads(response.read()) == {"status": "ok"}
-    except (OSError, ValueError):
+    except (*UNREACHABLE, ValueError):
         return False
 
 
@@ -37,7 +41,7 @@ def list_tools(mcp_url: str, timeout: float = 10.0) -> list[str]:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             message = _message(response.read().decode("utf-8"))
         return [tool["name"] for tool in message["result"]["tools"]]
-    except (urllib.error.URLError, OSError, ValueError, KeyError) as error:
+    except (*UNREACHABLE, ValueError, KeyError, TypeError) as error:
         raise CanvasError(str(error)) from error
 
 
@@ -49,5 +53,5 @@ def request_show(page_url: str, surface_id: str, timeout: float = 5.0) -> None:
             pass
     except urllib.error.HTTPError as error:
         raise CanvasError(f"the canvas has no surface {surface_id} (HTTP {error.code})") from error
-    except OSError as error:
+    except UNREACHABLE as error:
         raise CanvasError(f"the canvas does not answer at {page_url}: {error}") from error

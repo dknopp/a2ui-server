@@ -20,7 +20,7 @@ from a2ui_server.podman import (
     source_hash,
 )
 from a2ui_server.runner import CommandResult
-from a2ui_server.steps import State, StepError
+from a2ui_server.steps import Mode, State, StepError, run_steps
 
 INSPECT = ("podman", "container", "inspect")
 
@@ -29,6 +29,7 @@ def container_runner(state: str, label: str) -> FakeRunner:
     done = CommandResult(0)
     return FakeRunner(
         {
+            ("podman", "info"): CommandResult(0, "false\n"),
             INSPECT: CommandResult(0, f"{state} {label}\n"),
             ("podman", "start"): done,
             ("podman", "rm"): done,
@@ -101,6 +102,15 @@ def test_an_outdated_container_is_replaced_and_old_images_removed(settings):
     assert run[-1] == image_tag(settings)
     assert runner.called("podman", "rmi", "localhost/a2ui-canvas:old")
     assert not runner.called("podman", "rmi", image_tag(settings))
+
+
+def test_an_unreadable_podman_never_leads_to_replacing_the_container(settings):
+    runner = container_runner("running", "old")
+    runner.responses[("podman", "info")] = CommandResult(125, "", "cannot connect")
+    [result] = run_steps([Container(runner, settings)], Mode.INSTALL, report=lambda _: None)
+    assert result.status.state is State.FAIL
+    assert "cannot connect" in result.status.detail
+    assert not runner.called("podman", "rm")
 
 
 def test_both_networks_stay_on_this_machine(settings):
