@@ -1,0 +1,10 @@
+{
+  "name": "a2ui",
+  "description": "Run a local A2UI page in Podman, so Claude can show dashboards, reports, forms and pickers when a UI beats text.",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "dknopp"
+  },
+  "keywords": ["a2ui", "generative-ui", "dashboard", "mcp", "podman"]
+}

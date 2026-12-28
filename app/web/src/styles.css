@@ -1,0 +1,521 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f9f9f9, #0b0b0b);
+  --card: light-dark(#ffffff, #191919);
+  --ink: light-dark(#191919, #efefef);
+  --ink-2: light-dark(#666666, #9c9c9c);
+  --grid: light-dark(#e7e7e7, #303030);
+  --axis: light-dark(#c2c2c2, #474747);
+  --line: light-dark(rgb(11 11 11 / 0.1), rgb(255 255 255 / 0.1));
+  --hover: light-dark(rgb(11 11 11 / 0.05), rgb(255 255 255 / 0.07));
+  --accent: light-dark(#2370cd, #338ced);
+
+  /* Categorical order is fixed: it is what keeps neighbors apart for color-blind readers. */
+  --series-1: light-dark(#257de0, #338ced);
+  --series-2: light-dark(#f47230, #e76624);
+  --series-3: light-dark(#00b894, #00a888);
+  --series-4: light-dark(#f2a600, #d28e05);
+  --series-5: light-dark(#ee7fac, #e24d8b);
+  --series-6: light-dark(#008a17, #0aac23);
+  --series-7: light-dark(#6a4ce2, #9887ef);
+  --series-8: light-dark(#ec4647, #eb6263);
+  --good: #0aac23;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+
+  /* A2UI's own theme variables, which reach into its components' shadow roots. */
+  --a2ui-color-background: var(--page);
+  --a2ui-color-on-background: var(--ink);
+  --a2ui-color-surface: var(--card);
+  --a2ui-color-on-surface: var(--ink);
+  --a2ui-color-primary: #2370cd;
+  --a2ui-color-border: var(--line);
+  --a2ui-border-radius: 8px;
+  --a2ui-card-border-radius: 12px;
+  --a2ui-card-box-shadow: none;
+  --a2ui-card-margin: 0;
+  --a2ui-card-padding: 16px;
+  --a2ui-column-gap: 16px;
+  --a2ui-row-gap: 16px;
+  --a2ui-button-margin: 0;
+  --a2ui-text-caption-color: var(--ink-2);
+  --a2ui-font-size: 0.9375rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 0.9375rem/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+nav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 24px 12px;
+  border-right: 1px solid var(--line);
+}
+
+nav h2 {
+  padding: 0 8px 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav li {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+
+nav li:hover,
+nav li[aria-current] {
+  background: var(--hover);
+}
+
+nav a {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+nav a span,
+nav a small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+nav li[aria-current] span {
+  font-weight: 600;
+}
+
+nav li .quiet {
+  padding: 4px;
+}
+
+/* Until they are needed, the buttons leave their room to the title but can still get keyboard focus. */
+@media (hover: hover) {
+  nav li:not(:hover, :focus-within) .quiet {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.quiet.icon {
+  font-family: 'Material Icons';
+  font-size: 18px;
+  line-height: 1;
+  font-feature-settings: 'liga';
+}
+
+.search,
+.rename {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--axis);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.search {
+  margin-bottom: 8px;
+}
+
+.rename {
+  margin: 8px;
+}
+
+.no-match {
+  padding: 8px;
+}
+
+small,
+.muted,
+.note {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+main {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 32px 64px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-bottom: 20px;
+}
+
+.page-head h1 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.problem {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--critical);
+  border-radius: 8px;
+}
+
+.blank {
+  padding-top: 20vh;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.blank h1 {
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.item {
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--min), 100%), 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.cell {
+  display: grid;
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+
+.card h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.quiet {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.quiet:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: var(--ink-2);
+}
+
+.legend-name {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-label {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.stat strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.stat-delta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+}
+
+.tone-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tone-good {
+  background: var(--good);
+}
+
+.tone-warning {
+  background: var(--warning);
+  color: #0b0b0b;
+}
+
+.tone-critical {
+  background: var(--critical);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.meter {
+  width: 100%;
+}
+
+.meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.meter-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--series-1) 20%, var(--card));
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.meter-fill.tone-neutral {
+  background: var(--series-1);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--grid);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover {
+  background: var(--hover);
+}
+
+th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tick {
+  width: 32px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    display: block;
+  }
+
+  nav {
+    position: static;
+    height: auto;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* About four and a half surfaces: the cut-off one shows that there are more to scroll to. */
+  nav ul {
+    max-height: 252px;
+    overflow-y: auto;
+  }
+
+  main {
+    padding: 16px 16px 48px;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none;
+  }
+
+  .shell {
+    display: block;
+  }
+
+  .card {
+    break-inside: avoid;
+  }
+}
+
+.tooltip {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 0.8125rem;
+}
+
+.tooltip i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+fieldset.surface {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.surface:disabled :is(button, input, textarea, select) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Stays in view however long the surface is, because the button pressed may be far from the top. */
+.delivery-area {
+  position: sticky;
+  bottom: 16px;
+  z-index: 1;
+}
+
+.delivery {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 12px 16px;
+  border: 1px solid var(--axis);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.delivery p {
+  flex: 1;
+  margin: 0;
+}
+
+.delivery.sent {
+  border-color: #0ca30c;
+}
+
+.delivery.failed {
+  border-color: var(--critical);
+}
+
+.tick {
+  color: #0ca30c;
+  font-family: 'Material Icons';
+  font-size: 22px;
+  line-height: 1;
+  font-feature-settings: 'liga';
+}

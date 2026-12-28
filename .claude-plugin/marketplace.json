@@ -1,0 +1,14 @@
+{
+  "name": "a2ui-server",
+  "description": "A local A2UI canvas for Claude.",
+  "owner": {
+    "name": "dknopp"
+  },
+  "plugins": [
+    {
+      "name": "a2ui",
+      "source": "./",
+      "description": "Set up a local A2UI page in Podman and show dashboards, reports, forms and pickers on it."
+    }
+  ]
+}

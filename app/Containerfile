@@ -1,0 +1,21 @@
+# The A2UI canvas: the page, its event stream and the MCP endpoint, in one Node process.
+FROM docker.io/library/node:24-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json .npmrc ./
+# No package needs an install script, so none may run.
+RUN npm ci --ignore-scripts
+COPY . .
+RUN npm run build && npm prune --omit=dev --ignore-scripts
+
+FROM docker.io/library/node:24-bookworm-slim
+ENV NODE_ENV=production A2UI_DATA_DIR=/data
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY shared ./shared
+COPY server ./server
+# The installer mounts a folder of the user's here.
+RUN mkdir /data && chown node:node /data
+USER node
+CMD ["node", "server/main.ts"]
