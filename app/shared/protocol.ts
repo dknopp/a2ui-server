@@ -11,6 +11,15 @@ export interface SurfaceSummary {
   /** Grows with every change Claude makes; the page skips snapshots it already has. */
   revision: number;
   updatedAt: string;
+  /** When the user pinned it to the top of the list; undefined if they haven't. */
+  pinnedAt?: string;
+}
+
+/** Pinned surfaces first, in the order they were pinned, so they stay put; then the most recently changed. */
+export function byListOrder(a: Pick<SurfaceSummary, 'pinnedAt' | 'updatedAt'>, b: typeof a): number {
+  if (a.pinnedAt && b.pinnedAt) return a.pinnedAt.localeCompare(b.pinnedAt);
+  if (a.pinnedAt || b.pinnedAt) return a.pinnedAt ? -1 : 1;
+  return b.updatedAt.localeCompare(a.updatedAt);
 }
 
 export interface SurfaceStatus {

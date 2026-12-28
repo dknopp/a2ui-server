@@ -161,6 +161,47 @@ test('an answered surface stays locked until Claude changes what it shows', asyn
   assert.equal(store.status('lock').answered, false);
 });
 
+const pin = (id: string, pinned: unknown) =>
+  fetch(`http://127.0.0.1:${port}/api/surfaces/${id}`, {method: 'PATCH', body: JSON.stringify({pinned})});
+
+const instructions = async () => {
+  const client = new Client({name: 'test', version: '0'});
+  await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)) as never);
+  const given = client.getInstructions() ?? '';
+  await client.close();
+  return given;
+};
+
+test('new sessions are told which surfaces are pinned, and to keep them current', async () => {
+  assert.doesNotMatch(await instructions(), /pinned/);
+  await form('mine');
+  await form('other');
+  assert.equal((await pin('mine', true)).status, 200);
+  const told = await instructions();
+  assert.match(told, /- mine: "Form", last changed \d{4}-/);
+  assert.match(told, /Keep them current without being asked/);
+  assert.doesNotMatch(told, /- other:/);
+  assert.match((await call('list_surfaces', {})).text, /"id": "mine",[^}]*"pinned": true/);
+  await pin('mine', false);
+  assert.doesNotMatch(await instructions(), /pinned/);
+});
+
+test('a pin survives rendering again, updates and a restart', async () => {
+  await form('stay');
+  await pin('stay', true);
+  const {pinnedAt} = store.get('stay');
+  await form('stay');
+  await form('newer');
+  await call('update', {surface_id: 'stay', data: [{path: '/name', value: 'x'}]});
+  await pin('stay', true);
+  assert.equal(store.get('stay').pinnedAt, pinnedAt);
+  const restarted = new SurfaceStore(folder);
+  await restarted.load();
+  assert.equal(restarted.list()[0]!.id, 'stay');
+  assert.equal((await pin('stay', 'yes')).status, 400);
+  await pin('stay', false);
+});
+
 test('show asks the open pages to go to a surface', async () => {
   await form('look');
   const seen: string[] = [];

@@ -68,7 +68,7 @@ figure {
 
 .shell {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar) 0 minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -81,8 +81,57 @@ nav {
   border-right: 1px solid var(--line);
 }
 
+.shell[data-sidebar='hidden'] {
+  display: block;
+}
+
+.shell[data-sidebar='hidden'] main {
+  padding-left: 52px; /* room for the button that brings the sidebar back */
+}
+
+.show-sidebar {
+  position: fixed;
+  top: 20px;
+  left: 6px;
+  z-index: 2;
+}
+
+.disconnected {
+  position: fixed;
+  right: 16px;
+  bottom: 0;
+  z-index: 2;
+  background: var(--card);
+}
+
+/* Takes no room of its own: it sits across the sidebar's border. */
+.resize-handle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: 9px;
+  height: 100vh;
+  margin-left: -5px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resize-handle:hover,
+.resize-handle:focus-visible,
+.resize-handle:active {
+  background: linear-gradient(to right, transparent 3px, var(--accent) 3px 6px, transparent 6px);
+  outline: none;
+}
+
+nav header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+}
+
 nav h2 {
-  padding: 0 8px 8px;
+  padding: 0 8px;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink-2);
@@ -131,11 +180,15 @@ nav li .quiet {
 
 /* Until they are needed, the buttons leave their room to the title but can still get keyboard focus. */
 @media (hover: hover) {
-  nav li:not(:hover, :focus-within) .quiet {
+  nav li:not(:hover, :focus-within) .quiet:not([aria-pressed='true']) {
     position: absolute;
     opacity: 0;
     pointer-events: none;
   }
+}
+
+.quiet[aria-pressed='true'] {
+  color: var(--accent);
 }
 
 .quiet.icon {
@@ -415,6 +468,19 @@ th button {
 }
 
 @media (max-width: 720px) {
+  .resize-handle {
+    display: none;
+  }
+
+  .shell[data-sidebar='hidden'] main {
+    padding-left: 16px;
+  }
+
+  .show-sidebar {
+    position: static;
+    margin: 8px 8px 0;
+  }
+
   .shell {
     display: block;
   }

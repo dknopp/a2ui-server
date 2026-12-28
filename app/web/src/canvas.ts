@@ -1,6 +1,7 @@
 /** The page's state: surfaces from the event stream, and actions sent back. Lives outside React. */
 import type {ReactCatalogComponent} from '@a2ui/react';
 import {MessageProcessor, type SurfaceModel} from '@a2ui/web_core';
+import {byListOrder} from '../../shared/protocol.ts';
 import type {ActionReport, A2uiMessage, ServerEvents, SurfaceStatus, SurfaceSummary} from '../../shared/protocol.ts';
 import {pageCatalog} from './catalog.tsx';
 import {isLocked} from './lock.ts';
@@ -68,8 +69,9 @@ export class Canvas {
     await fetch(`/api/surfaces/${id}`, {method: 'DELETE'});
   }
 
-  async rename(id: string, title: string): Promise<boolean> {
-    const request = {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title})};
+  /** Rename or pin a surface; false if the server didn't take it. */
+  async change(id: string, change: {title: string} | {pinned: boolean}): Promise<boolean> {
+    const request = {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(change)};
     return fetch(`/api/surfaces/${id}`, request).then(
       response => response.ok,
       () => false,
@@ -122,7 +124,7 @@ export class Canvas {
       model: surfacesMap.get(summary.id),
     };
     const others = this.#state.surfaces.filter(other => other.summary.id !== summary.id);
-    this.#set({surfaces: [...others, view].sort((a, b) => b.summary.updatedAt.localeCompare(a.summary.updatedAt))});
+    this.#set({surfaces: [...others, view].sort((a, b) => byListOrder(a.summary, b.summary))});
   }
 
   async #sendAction(action: {surfaceId: string; name: string; sourceComponentId: string; context: Record<string, unknown>}) {

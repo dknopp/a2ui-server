@@ -1,4 +1,4 @@
-/** The sidebar: find, open, rename and delete surfaces. */
+/** The sidebar: find, open, pin, rename and delete surfaces. */
 import {useRef, useState} from 'react';
 import {MAX_TITLE_LENGTH, type SurfaceSummary} from '../../shared/protocol.ts';
 import type {Canvas, SurfaceView} from './canvas.ts';
@@ -36,16 +36,21 @@ export function SurfaceList({surfaces, currentId, canvas}: {surfaces: SurfaceVie
   const [problem, setProblem] = useState<string>();
   const found = surfaces.filter(({summary}) => matchesSearch(summary.title, query));
 
+  const report = (saved: boolean, action: string, {title}: SurfaceSummary) =>
+    setProblem(saved ? undefined : `Couldn’t ${action} “${title}”. Try again.`);
+
   const finishRename = async (summary: SurfaceSummary, title?: string) => {
     setRenaming(undefined);
-    if (title === undefined) return;
-    const saved = await canvas.rename(summary.id, title);
-    setProblem(saved ? undefined : `Couldn’t rename “${summary.title}”. Try again.`);
+    if (title !== undefined) report(await canvas.change(summary.id, {title}), 'rename', summary);
+  };
+
+  const togglePin = async (summary: SurfaceSummary) => {
+    const pinned = !summary.pinnedAt;
+    report(await canvas.change(summary.id, {pinned}), pinned ? 'pin' : 'unpin', summary);
   };
 
   return (
     <>
-      <h2>Surfaces</h2>
       {surfaces.length > 0 && (
         <input
           type="search"
@@ -72,6 +77,16 @@ export function SurfaceList({surfaces, currentId, canvas}: {surfaces: SurfaceVie
                   <span>{summary.title}</span>
                   <small>{status.waiting ? 'Waiting for you' : TIME.format(new Date(summary.updatedAt))}</small>
                 </a>
+                <button
+                  type="button"
+                  className="quiet icon"
+                  title={summary.pinnedAt ? 'Unpin' : 'Pin to the top'}
+                  aria-label={`Pin ${summary.title}`}
+                  aria-pressed={summary.pinnedAt !== undefined}
+                  onClick={() => void togglePin(summary)}
+                >
+                  push_pin
+                </button>
                 <button type="button" className="quiet icon" title="Rename" aria-label={`Rename ${summary.title}`} onClick={() => setRenaming(summary.id)}>
                   edit
                 </button>

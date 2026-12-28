@@ -38,7 +38,10 @@ const ActionBody = z.object({
   data: z.record(z.string(), z.unknown()),
 });
 
-const RenameBody = z.object({title: z.string().trim().min(1).max(MAX_TITLE_LENGTH)});
+const ChangeBody = z
+  .object({title: z.string().trim().min(1).max(MAX_TITLE_LENGTH), pinned: z.boolean()})
+  .partial()
+  .strict();
 
 class HttpError extends Error {
   readonly status: number;
@@ -147,9 +150,11 @@ export function createHttpServer(options: {store: SurfaceStore; pageFolder: stri
       return sendJson(response, 200, {});
     }
     if (surface && method === 'PATCH') {
-      const parsed = RenameBody.safeParse(await readJson(request));
-      if (!parsed.success) throw new HttpError(400, `A title needs 1 to ${MAX_TITLE_LENGTH} characters`);
-      await store.rename(surface[1]!, parsed.data.title);
+      const parsed = ChangeBody.safeParse(await readJson(request));
+      if (!parsed.success) throw new HttpError(400, `Send a title of 1 to ${MAX_TITLE_LENGTH} characters, or pinned as true or false`);
+      const {title, pinned} = parsed.data;
+      if (title !== undefined) await store.rename(surface[1]!, title);
+      if (pinned !== undefined) await store.pin(surface[1]!, pinned);
       return sendJson(response, 200, {});
     }
     const shown = /^\/api\/surfaces\/([a-z0-9-]+)\/show$/.exec(pathname);

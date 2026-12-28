@@ -1,9 +1,11 @@
 import {A2uiSurface, MarkdownContext} from '@a2ui/react';
 import {renderMarkdown} from '@a2ui/markdown-it';
-import {useSyncExternalStore} from 'react';
+import {useSyncExternalStore, type CSSProperties} from 'react';
+import {ResizeHandle} from './ResizeHandle.tsx';
 import {SurfaceList} from './SurfaceList.tsx';
 import type {Canvas, SurfaceView} from './canvas.ts';
 import {isLocked} from './lock.ts';
+import {useSidebarLayout} from './sidebar.ts';
 
 /** Says what became of the user's answer, next to wherever they are on the page. */
 function Delivery({view, onAgain}: {view: SurfaceView; onAgain: () => void}) {
@@ -59,15 +61,48 @@ function SurfacePane({view, canvas}: {view: SurfaceView; canvas: Canvas}) {
 
 export function App({canvas}: {canvas: Canvas}) {
   const {connected, loaded, selected, surfaces} = useSyncExternalStore(canvas.subscribe, canvas.getState);
+  const [sidebar, changeSidebar] = useSidebarLayout();
   const current = surfaces.find(({summary}) => summary.id === selected) ?? (selected ? undefined : surfaces[0]);
 
   return (
     <MarkdownContext.Provider value={renderMarkdown}>
-      <div className="shell">
-        <nav aria-label="Surfaces" className="no-print">
-          <SurfaceList surfaces={surfaces} currentId={current?.summary.id} canvas={canvas} />
-          {loaded && !connected && <p className="problem">Disconnected from the server. Reconnecting…</p>}
-        </nav>
+      {sidebar.hidden && (
+        <button
+          type="button"
+          className="quiet icon show-sidebar no-print"
+          title="Show surfaces"
+          aria-label="Show surfaces"
+          onClick={() => changeSidebar({hidden: false})}
+        >
+          menu
+        </button>
+      )}
+      {loaded && !connected && (
+        <p className="problem disconnected no-print" role="status">
+          Disconnected from the server. Reconnecting…
+        </p>
+      )}
+      <div className="shell" data-sidebar={sidebar.hidden ? 'hidden' : 'shown'} style={{'--sidebar': `${sidebar.width}px`} as CSSProperties}>
+        {!sidebar.hidden && (
+          <>
+            <nav aria-label="Surfaces" className="no-print">
+              <header>
+                <h2>Surfaces</h2>
+                <button
+                  type="button"
+                  className="quiet icon"
+                  title="Hide surfaces"
+                  aria-label="Hide surfaces"
+                  onClick={() => changeSidebar({hidden: true})}
+                >
+                  menu_open
+                </button>
+              </header>
+              <SurfaceList surfaces={surfaces} currentId={current?.summary.id} canvas={canvas} />
+            </nav>
+            <ResizeHandle width={sidebar.width} onResize={width => changeSidebar({width})} />
+          </>
+        )}
         {current ? (
           <SurfacePane view={current} canvas={canvas} />
         ) : (

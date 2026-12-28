@@ -25,6 +25,7 @@ export interface Surface extends SurfaceSummary {
   data: Data;
   /** The user chose the title, so rendering the surface again keeps it. */
   titleByUser?: boolean;
+  pinnedAt?: string;
   /** The user sent an action and Claude hasn't changed what the surface shows since. */
   answered?: boolean;
   /** Actions Claude has not collected yet, oldest first. */
@@ -160,6 +161,6 @@ export function missingBindings(surface: Pick<Surface, 'components' | 'data'>): 
   return [...missing];
 }
 
-export function summary({id, title, revision, updatedAt}: Surface): SurfaceSummary {
-  return {id, title, revision, updatedAt};
+export function summary({id, title, revision, updatedAt, pinnedAt}: Surface): SurfaceSummary {
+  return {id, title, revision, updatedAt, pinnedAt};
 }

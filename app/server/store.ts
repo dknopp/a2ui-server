@@ -1,7 +1,7 @@
 /** Surfaces in memory, one JSON file each in the data folder, and the waiters for user actions. */
 import {mkdir, readdir, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import type {ActionReport, A2uiMessage, ServerEvents, SurfaceStatus} from '../shared/protocol.ts';
+import {byListOrder, type ActionReport, type A2uiMessage, type ServerEvents, type SurfaceStatus} from '../shared/protocol.ts';
 import {
   buildSurface,
   createMessages,
@@ -47,7 +47,7 @@ export class SurfaceStore {
   }
 
   list(): Surface[] {
-    return [...this.#surfaces.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return [...this.#surfaces.values()].sort(byListOrder);
   }
 
   get(id: string): Surface {
@@ -61,7 +61,8 @@ export class SurfaceStore {
   async render(input: {id: string; title: string; components: Component[]; data: Data}): Promise<Surface> {
     const previous = this.#surfaces.get(input.id);
     const built = buildSurface({...input, previousRevision: previous?.revision});
-    const surface = previous?.titleByUser ? {...built, title: previous.title, titleByUser: true} : built;
+    const named = previous?.titleByUser ? {title: previous.title, titleByUser: true} : {};
+    const surface: Surface = {...built, ...named, pinnedAt: previous?.pinnedAt};
     await this.#save(surface);
     this.#emit('surface', {surface: summary(surface), messages: createMessages(surface), replaced: true});
     this.#emitStatus(surface.id);
@@ -85,8 +86,19 @@ export class SurfaceStore {
 
   /** The user's own name for a surface. Its id, link and place in the list stay the same. */
   async rename(id: string, title: string): Promise<void> {
+    await this.#setByUser(id, {title, titleByUser: true});
+  }
+
+  /** Keep a surface at the top of the list, or let it go. */
+  async pin(id: string, pinned: boolean): Promise<void> {
+    const pinnedAt = pinned ? (this.get(id).pinnedAt ?? new Date().toISOString()) : undefined;
+    await this.#setByUser(id, {pinnedAt});
+  }
+
+  /** Change what the user decides about a surface, without touching what it shows. */
+  async #setByUser(id: string, change: Pick<Partial<Surface>, 'title' | 'titleByUser' | 'pinnedAt'>): Promise<void> {
     const current = this.get(id);
-    const surface = {...current, title, titleByUser: true, revision: current.revision + 1};
+    const surface = {...current, ...change, revision: current.revision + 1};
     await this.#save(surface);
     this.#emit('surface', {surface: summary(surface), messages: [], replaced: false});
   }

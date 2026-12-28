@@ -102,11 +102,18 @@ tab instead, looking in the default browser first (Windows: Chrome, Edge, Firefo
 Chrome, Safari, Edge, Brave, Vivaldi, after you allow it once). Linux has no common way to switch tabs, so there it
 always opens a new one.
 
-## Finding and naming surfaces
+## Finding, pinning and naming surfaces
 
-The box above the surface list searches by name. Point at a surface in the list to rename or delete it.
+The box above the surface list searches by name. Point at a surface in the list to pin, rename or delete it.
 Renaming changes only the name: the link and the file stay the same. Your name stays when Claude renders
 the surface again; ask Claude to rename it if you want it to.
+
+Pinned surfaces stay at the top. Every Claude session that connects is told which surfaces are pinned and asked to
+refresh the ones its work affects, such as a "What I've been working on" page. A session learns this when it starts,
+so pins made later reach it only when it lists the surfaces.
+
+Drag the sidebar's edge to resize it (double-click resets it), or hide it with the button at its top. Each browser
+remembers its own layout.
 
 ## How it works
 

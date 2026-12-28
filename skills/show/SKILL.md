@@ -33,6 +33,15 @@ If the `a2ui` tools are missing, the canvas isn't connected. Answer in text, and
 - Never ask for passwords, API keys or card numbers on a surface. Surfaces are saved unencrypted.
 - Use `update` for progress on long work, such as a Meter and a Table of steps. Don't call it more than about once a second.
 
+## Pinned surfaces
+
+The user pins the surfaces they keep coming back to; `list_surfaces` marks them `pinned`.
+
+- If they ask for something a pinned surface already shows, refresh that one instead of rendering a new surface.
+- After finishing work a pinned surface covers, refresh it without being asked. A "What I've been working on" page gets what was just finished; a ticket board gets the new stage.
+- Read it with `read_surface` first and keep its layout. Update everything the new data affects: rows, totals, charts, the headline and the note saying when it was read. Curate as you go, so a list doesn't grow forever.
+- Don't run `--open` for a refresh, and don't touch a pinned surface that has `pendingActions` or that your work has nothing to do with.
+
 ## Making it good
 
 - Lead with the answer: the headline Stats or one sentence first, the detail below.
