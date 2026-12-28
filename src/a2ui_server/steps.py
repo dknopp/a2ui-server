@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
-from typing import Protocol
+
+from a2ui_server.runner import CommandError
 
 
 class Mode(Enum):
@@ -64,24 +66,34 @@ class Status:
         return cls(State.FAIL, detail)
 
 
-class Step(Protocol):
-    """One part of the setup.
+class StepError(Exception):
+    """A step could not read its state or make its change; the message is shown to the user."""
 
-    A step whose class sets `needs_running_server = True` is skipped in check mode once an earlier
-    step has a pending change, because its result would describe the old setup.
-    """
+
+class Step(ABC):
+    """One part of the setup."""
 
     name: str
+    needs_running_server = False
 
+    @abstractmethod
     def check(self) -> Status:
-        """Report the current state without changing anything; raise StepError if it can't be read."""
+        """Report the current state without changing anything.
 
-    def apply(self) -> None:
-        """Make the change check() described; raise StepError if it fails."""
+        Raises StepError or CommandError if it can't be read.
+        """
+
+    def apply(self) -> None:  # noqa: B027 - steps that only check have nothing to apply
+        """Make the change check() described; raise StepError or CommandError if it fails."""
 
 
-class StepError(Exception):
-    """apply() could not make its change; the message is shown to the user."""
+class ServerStep(Step):
+    """A step that asks the running server something.
+
+    Check mode skips it once an earlier step has a pending change, because its result would describe the old setup.
+    """
+
+    needs_running_server = True
 
 
 @dataclass(frozen=True)
@@ -104,12 +116,12 @@ def run_steps(steps: Sequence[Step], mode: Mode, report: Reporter) -> list[StepR
     results: list[StepResult] = []
     pending = False
     for step in steps:
-        if pending and getattr(step, "needs_running_server", False):
+        if pending and step.needs_running_server:
             result = StepResult(step.name, Status(State.SKIP, "checked once the changes above are applied"))
-            results.append(result)
-            report(result)
-            continue
-        result = _run_step(step, mode.applies_changes)
+        else:
+            result = _check(step)
+            if mode.applies_changes and result.status.state is State.CHANGE:
+                result = _apply(step)
         pending = pending or result.status.state is State.CHANGE
         results.append(result)
         report(result)
@@ -118,18 +130,20 @@ def run_steps(steps: Sequence[Step], mode: Mode, report: Reporter) -> list[StepR
     return results
 
 
-def _run_step(step: Step, apply_changes: bool) -> StepResult:
+def _check(step: Step) -> StepResult:
     try:
-        status = step.check()
-    except StepError as error:
+        return StepResult(step.name, step.check())
+    except (StepError, CommandError) as error:
         return StepResult(step.name, Status.fail(str(error)))
-    if status.state is not State.CHANGE or not apply_changes:
-        return StepResult(step.name, status)
+
+
+def _apply(step: Step) -> StepResult:
+    """Make the step's change, then check that it took."""
     try:
         step.apply()
-    except StepError as error:
+    except (StepError, CommandError) as error:
         return StepResult(step.name, Status.fail(str(error)))
-    after = step.check()
-    if after.state is State.CHANGE:
-        return StepResult(step.name, Status.fail(f"still needs a change after applying it: {after.detail}"))
-    return StepResult(step.name, after, changed=True)
+    after = _check(step)
+    if after.status.state is State.CHANGE:
+        return StepResult(step.name, Status.fail(f"still needs a change after applying it: {after.status.detail}"))
+    return replace(after, changed=after.status.state is not State.FAIL)

@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 from a2ui_server.config import Settings
 from a2ui_server.machine import find_machine
 from a2ui_server.runner import Runner
-from a2ui_server.steps import Status, StepError
+from a2ui_server.steps import Status, Step, StepError
 
 AGENT_LABEL = "local.a2ui-server.podman-machine"
 # basic-memory-server installs the same agent; one is enough.
@@ -31,7 +31,7 @@ def agent_plist(podman_path: str, machine_name: str) -> bytes:
     )
 
 
-class LoginAgent:
+class LoginAgent(Step):
     """~/Library/LaunchAgents/local.a2ui-server.podman-machine.plist exists and is loaded."""
 
     name = "Machine starts at login"
@@ -82,6 +82,4 @@ class LoginAgent:
         domain = f"gui/{self.user_id}"
         # bootout fails harmlessly when the agent was not loaded yet.
         self.runner.run(["launchctl", "bootout", f"{domain}/{AGENT_LABEL}"])
-        result = self.runner.run(["launchctl", "bootstrap", domain, str(self.plist_path)])
-        if not result.ok:
-            raise StepError(f"launchctl bootstrap failed:\n{result.summary()}")
+        self.runner.run(["launchctl", "bootstrap", domain, str(self.plist_path)]).require("launchctl bootstrap")

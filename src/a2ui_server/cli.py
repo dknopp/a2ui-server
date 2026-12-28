@@ -14,8 +14,9 @@ from a2ui_server.config import DEFAULT_PORT, Settings, default_data_dir
 from a2ui_server.launch_agent import LoginAgent
 from a2ui_server.machine_steps import MachineRunning, RestartService
 from a2ui_server.platforms import NetworkMode, PlatformProfile, profile_for
-from a2ui_server.podman import Container, ContainerLogs, Image, PodmanInstalled, ServerReady, ToolsWork
+from a2ui_server.podman import Container, ContainerLogs, Image, PodmanInstalled
 from a2ui_server.runner import Runner, SubprocessRunner
+from a2ui_server.server_steps import ServerReady, ToolsWork
 from a2ui_server.steps import Mode, State, Step, StepResult, run_steps
 from a2ui_server.storage import SharedDataFolder, SurfacesFolder
 
@@ -81,7 +82,7 @@ def build_steps(  # noqa: PLR0913 - the composition root wires every dependency 
         steps.append(SharedDataFolder(runner, settings))
     steps += [
         Image(runner, settings),
-        SurfacesFolder(runner, settings),
+        SurfacesFolder(settings),
         Container(runner, settings),
         ServerReady(runner, settings),
         ToolsWork(settings),

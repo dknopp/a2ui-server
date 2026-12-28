@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from a2ui_server.config import MCP_SERVER_NAME, Settings
 from a2ui_server.runner import COMMAND_NOT_FOUND, Runner
-from a2ui_server.steps import Status, StepError
+from a2ui_server.steps import Status, Step
 
 CLI_TIMEOUT_SECONDS = 60
 
@@ -18,7 +18,7 @@ def registered_url(output: str) -> str | None:
     return None
 
 
-class McpRegistration:
+class McpRegistration(Step):
     """Claude Code lists the server, at user scope, under the configured URL."""
 
     name = "Claude Code MCP server"
@@ -55,6 +55,4 @@ class McpRegistration:
         if url:
             remove = ["claude", "mcp", "remove", MCP_SERVER_NAME, "--scope", "user"]
             self.runner.run(remove, timeout=CLI_TIMEOUT_SECONDS)
-        result = self.runner.run(self._add_command(), timeout=CLI_TIMEOUT_SECONDS)
-        if not result.ok:
-            raise StepError(f"claude mcp add failed: {result.output()}")
+        self.runner.run(self._add_command(), timeout=CLI_TIMEOUT_SECONDS).require("claude mcp add")

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 from conftest import FakeRunner
 
 from a2ui_server import browser
 from a2ui_server.browser import NotASurfaceError, focus_command, show_surface
 from a2ui_server.platforms import OperatingSystem
-from a2ui_server.runner import CommandResult
+from a2ui_server.runner import CommandResult, SubprocessRunner
 
 URL = "http://127.0.0.1:8780/#/ops"
 
@@ -59,3 +61,14 @@ def test_the_scripts_exist():
     for system in (OperatingSystem.WINDOWS, OperatingSystem.MACOS):
         command = focus_command(system, "http://127.0.0.1:8780", "")
         assert any(browser.Path(part).is_file() for part in command)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows")
+def test_the_windows_script_parses_and_the_default_browser_is_found():
+    script = browser.Path(browser.__file__).parent / "focus_tab.ps1"
+    parse = (
+        "$problems = $null; [void][Management.Automation.Language.Parser]::ParseFile("
+        f"'{script}', [ref]$null, [ref]$problems); $problems.Count"
+    )
+    assert SubprocessRunner().run(["powershell", "-NoProfile", "-Command", parse]).stdout.strip() == "0"
+    assert browser.default_browser()

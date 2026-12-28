@@ -20,7 +20,7 @@ class FakeRunner:
         self.responses = dict(responses or {})
         self.calls: list[list[str]] = []
 
-    def run(self, args: Sequence[str], cwd: Path | None = None, timeout: float | None = None) -> CommandResult:
+    def run(self, args: Sequence[str], cwd: Path | None = None, timeout: float = 0) -> CommandResult:
         """Return the response registered for the longest prefix of `args`."""
         del cwd, timeout
         self.calls.append(list(args))

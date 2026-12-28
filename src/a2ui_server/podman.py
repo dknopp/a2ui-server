@@ -3,17 +3,14 @@
 from __future__ import annotations
 
 import hashlib
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from a2ui_server.canvas import CanvasError, health_answers, list_tools
 from a2ui_server.config import CONFIG_LABEL, CONTAINER, IMAGE_NAME, Settings
 from a2ui_server.platforms import NetworkMode
-from a2ui_server.runner import CommandResult, Runner
-from a2ui_server.steps import Status, StepError
+from a2ui_server.runner import Runner
+from a2ui_server.steps import Status, Step
 
-POLL_SECONDS = 0.5
 BUILD_TIMEOUT_SECONDS = 1800
 # Same list as app/.containerignore: these never reach the image.
 IGNORED_FOLDERS = frozenset({"node_modules", "dist", "data", "tests"})
@@ -38,10 +35,8 @@ def image_tag(settings: Settings) -> str:
 
 def is_rootless(runner: Runner) -> bool:
     """True if Podman runs containers as an ordinary user, here or in its machine."""
-    result = runner.run(["podman", "info", "--format", "{{.Host.Security.Rootless}}"])
-    if not result.ok:
-        # A guess would give the container the wrong user.
-        raise StepError(f"podman info failed:\n{result.summary()}")
+    # Never guess here: a wrong answer would give the container the wrong user.
+    result = runner.run(["podman", "info", "--format", "{{.Host.Security.Rootless}}"]).require("podman info")
     return result.stdout.strip() == "true"
 
 
@@ -97,6 +92,11 @@ class ContainerState:
         """True if a2ui-server created it."""
         return bool(self.config)
 
+    @property
+    def is_running(self) -> bool:
+        """True if it is up, not stopped or paused."""
+        return self.status == "running"
+
 
 def inspect_container(runner: Runner) -> ContainerState | None:
     """The container named a2ui, or None if there is none."""
@@ -108,7 +108,7 @@ def inspect_container(runner: Runner) -> ContainerState | None:
     return ContainerState(status, label.strip().removeprefix("<no value>"))
 
 
-class PodmanInstalled:
+class PodmanInstalled(Step):
     """Podman is on PATH."""
 
     name = "Podman"
@@ -123,11 +123,8 @@ class PodmanInstalled:
             return Status.fail("podman not found: install Podman (Podman Desktop on Windows or macOS) and run again")
         return Status.ok(version.stdout.strip())
 
-    def apply(self) -> None:
-        """Nothing to apply; check() fails instead."""
 
-
-class Image:
+class Image(Step):
     """The image for the current source exists."""
 
     name = "Image"
@@ -145,15 +142,13 @@ class Image:
 
     def apply(self) -> None:
         """Build it."""
-        result = self.runner.run(
+        self.runner.run(
             ["podman", "build", "--tag", image_tag(self.settings), str(self.settings.app_dir)],
             timeout=BUILD_TIMEOUT_SECONDS,
-        )
-        if not result.ok:
-            raise StepError(f"podman build failed:\n{result.summary(15)}")
+        ).require("podman build", lines=15)
 
 
-class Container:
+class Container(Step):
     """The container runs the current image with the current options."""
 
     name = "Container"
@@ -173,7 +168,7 @@ class Container:
             )
         if current.config != config_hash(self.settings, is_rootless(self.runner)):
             return Status.change(f"recreate {CONTAINER} with the new image or options (surfaces are kept)")
-        if current.status != "running":
+        if not current.is_running:
             return Status.change(f"start {CONTAINER} (it is {current.status})")
         return Status.ok(f"{CONTAINER} running, up to date")
 
@@ -183,13 +178,13 @@ class Container:
         wanted = config_hash(self.settings, rootless)
         current = inspect_container(self.runner)
         if current is not None and current.config == wanted:
-            self._require(self.runner.run(["podman", "start", CONTAINER]), "podman start")
+            self.runner.run(["podman", "start", CONTAINER]).require("podman start")
             return
         if current is not None:
-            self._require(self.runner.run(["podman", "rm", "--force", CONTAINER]), "podman rm")
+            self.runner.run(["podman", "rm", "--force", CONTAINER]).require("podman rm")
         options = container_options(self.settings, rootless)
         command = ["podman", "run", "--detach", "--name", CONTAINER, "--label", f"{CONFIG_LABEL}={wanted}", *options]
-        self._require(self.runner.run([*command, image_tag(self.settings)]), "podman run")
+        self.runner.run([*command, image_tag(self.settings)]).require("podman run")
         self._remove_old_images()
 
     def _remove_old_images(self) -> None:
@@ -202,64 +197,8 @@ class Container:
             if tag.startswith(f"{IMAGE_NAME}:") and tag != current:
                 self.runner.run(["podman", "rmi", tag])
 
-    @staticmethod
-    def _require(result: CommandResult, action: str) -> None:
-        if not result.ok:
-            raise StepError(f"{action} failed:\n{result.summary()}")
 
-
-class ServerReady:
-    """The canvas answers on its port."""
-
-    name = "Server ready"
-    needs_running_server = True
-
-    def __init__(self, runner: Runner, settings: Settings) -> None:
-        self.runner = runner
-        self.settings = settings
-
-    def check(self) -> Status:
-        """CHANGE (wait) while it does not answer."""
-        if health_answers(self.settings.page_url):
-            return Status.ok(f"{self.settings.page_url} answering")
-        return Status.change(f"wait: {self.settings.page_url} is not answering")
-
-    def apply(self) -> None:
-        """Poll until it answers or the timeout passes."""
-        deadline = time.monotonic() + self.settings.ready_timeout_seconds
-        while time.monotonic() < deadline:
-            if health_answers(self.settings.page_url):
-                return
-            time.sleep(POLL_SECONDS)
-        logs = self.runner.run(["podman", "logs", "--tail", "10", CONTAINER])
-        raise StepError(
-            f"no answer after {self.settings.ready_timeout_seconds:.0f} s. If the port is taken, choose another "
-            f"with --port. The container's log ends with:\n{logs.summary(10)}"
-        )
-
-
-class ToolsWork:
-    """The MCP endpoint lists its tools, as Claude will ask it to."""
-
-    name = "MCP tools"
-    needs_running_server = True
-
-    def __init__(self, settings: Settings) -> None:
-        self.settings = settings
-
-    def check(self) -> Status:
-        """FAIL if the endpoint errors."""
-        try:
-            tools = list_tools(self.settings.mcp_url)
-        except CanvasError as error:
-            return Status.fail(f"MCP request failed: {error}")
-        return Status.ok(f"{len(tools)} tools: {', '.join(tools)}")
-
-    def apply(self) -> None:
-        """Nothing to apply."""
-
-
-class ContainerLogs:
+class ContainerLogs(Step):
     """Diagnostic: error lines in the container's recent log."""
 
     name = "Server log errors"
@@ -276,6 +215,3 @@ class ContainerLogs:
         if errors:
             return Status.warn(f"{len(errors)} error line(s) in the last 200:\n" + "\n".join(errors[-8:]))
         return Status.ok("none in the last 200 lines")
-
-    def apply(self) -> None:
-        """Nothing to apply."""

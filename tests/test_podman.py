@@ -19,8 +19,8 @@ from a2ui_server.podman import (
     image_tag,
     source_hash,
 )
-from a2ui_server.runner import CommandResult
-from a2ui_server.steps import Mode, State, StepError, run_steps
+from a2ui_server.runner import CommandError, CommandResult
+from a2ui_server.steps import Mode, State, run_steps
 
 INSPECT = ("podman", "container", "inspect")
 
@@ -68,7 +68,7 @@ def test_image_is_built_only_when_missing(settings):
 
 def test_a_failed_build_shows_the_end_of_its_output(settings):
     runner = FakeRunner({("podman", "build"): CommandResult(1, "", "npm error network")})
-    with pytest.raises(StepError, match="npm error network"):
+    with pytest.raises(CommandError, match="npm error network"):
         Image(runner, settings).apply()
 
 

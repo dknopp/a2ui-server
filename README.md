@@ -81,8 +81,7 @@ the tools carry their own instructions.
    another container of that name.
 4. **Surfaces folder:** `~/.a2ui-server/surfaces`, one JSON file per surface, outside the container and
    the Podman machine, so rebuilding or deleting either keeps them. On macOS the folder has to be one the
-   machine shares, as your home folder is. The first install that creates it copies the surfaces from the
-   `a2ui_data` volume, if an earlier version left one; the volume itself is kept.
+   machine shares, as your home folder is.
 5. **Restart at boot:** `podman-restart.service`, as `bm-server` does. On macOS a launchd agent also
    starts the machine at login, unless `bm-server` already installed one.
 6. **Claude Code:** the MCP server `a2ui`, at user scope.
@@ -94,8 +93,7 @@ claude mcp remove a2ui --scope user
 podman rm --force a2ui
 ```
 
-Then delete `~/.a2ui-server` if you don't want the surfaces any more, and run
-`podman volume rm a2ui_data` if an earlier version left that volume.
+Then delete `~/.a2ui-server` if you don't want the surfaces any more.
 
 ## Opening the page
 
@@ -164,7 +162,7 @@ cd app && npm ci && npm run typecheck && npm test && npm run build && npm start
 
 | Path | What |
 |---|---|
-| `src/a2ui_server/` | the installer: `cli.py` (steps and options), `podman.py` (image, container), `storage.py` (surfaces folder), `claude.py`, and the parts shared with `bm-server` |
+| `src/a2ui_server/` | the installer: `cli.py` (steps and options), `podman.py` (image, container), `server_steps.py` (is it answering?), `storage.py` (surfaces folder), `claude.py`, and the parts shared with `bm-server` |
 | `app/shared/` | component schemas and the page's protocol, used by both sides |
 | `app/server/` | `surfaces.ts` (validation), `store.ts` (state, files), `mcp.ts` (tools), `http.ts`, `stdio.ts` |
 | `app/web/` | the React page |

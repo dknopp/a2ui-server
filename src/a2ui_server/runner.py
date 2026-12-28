@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Protocol
 
 COMMAND_NOT_FOUND = 127
+DEFAULT_TIMEOUT = 600.0  # seconds
+
+
+class CommandError(Exception):
+    """A command that had to succeed failed; the message is shown to the user."""
 
 
 @dataclass(frozen=True)
@@ -32,18 +37,24 @@ class CommandResult:
         """The last few lines of output, for error messages."""
         return "\n".join(self.output().splitlines()[-lines:])
 
+    def require(self, action: str, lines: int = 8) -> CommandResult:
+        """This result if the command worked; otherwise raise CommandError with the end of its output."""
+        if not self.ok:
+            raise CommandError(f"{action} failed:\n{self.summary(lines)}")
+        return self
+
 
 class Runner(Protocol):
     """Runs a command and returns its result; never raises for a missing program."""
 
-    def run(self, args: Sequence[str], cwd: Path | None = None, timeout: float | None = None) -> CommandResult:
-        """Run `args` and capture its output."""
+    def run(self, args: Sequence[str], cwd: Path | None = None, timeout: float = DEFAULT_TIMEOUT) -> CommandResult:
+        """Run `args` and capture its output, giving up after `timeout` seconds."""
 
 
 class SubprocessRunner:
     """Runner backed by subprocess.run."""
 
-    def run(self, args: Sequence[str], cwd: Path | None = None, timeout: float | None = 600) -> CommandResult:
+    def run(self, args: Sequence[str], cwd: Path | None = None, timeout: float = DEFAULT_TIMEOUT) -> CommandResult:
         """Run `args` and capture its output as UTF-8 text."""
         try:
             completed = subprocess.run(  # noqa: PLW1510 - the exit code is returned, not checked

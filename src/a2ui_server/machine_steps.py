@@ -6,7 +6,7 @@ from a2ui_server.config import Settings
 from a2ui_server.machine import Machine, find_machine, run_in_machine
 from a2ui_server.platforms import NetworkMode, PlatformProfile
 from a2ui_server.runner import CommandResult, Runner
-from a2ui_server.steps import Status, StepError
+from a2ui_server.steps import Status, Step, StepError
 
 RESTART_SERVICE = "podman-restart.service"
 NO_MACHINE = "no Podman machine: run `podman machine init --now` (add --rootful on Windows), then run again"
@@ -19,7 +19,12 @@ def _require_machine(runner: Runner) -> Machine:
     return machine
 
 
-class MachineRunning:
+def _is_user_service(machine: Machine | None) -> bool:
+    """True where containers belong to a user (Linux hosts, rootless machines) rather than to the system."""
+    return machine is None or not machine.rootful
+
+
+class MachineRunning(Step):
     """The Podman machine exists and is running; host networking also wants it rootful."""
 
     name = "Podman machine"
@@ -43,12 +48,10 @@ class MachineRunning:
     def apply(self) -> None:
         """Start the machine."""
         machine = _require_machine(self.runner)
-        result = self.runner.run(["podman", "machine", "start", machine.name], timeout=300)
-        if not result.ok:
-            raise StepError(f"podman machine start failed:\n{result.summary()}")
+        self.runner.run(["podman", "machine", "start", machine.name], timeout=300).require("podman machine start")
 
 
-class RestartService:
+class RestartService(Step):
     """podman-restart.service is enabled, so restart=always containers come back after a reboot.
 
     Rootful machines use the system service. Rootless machines (macOS) and Linux hosts use the
@@ -71,12 +74,7 @@ class RestartService:
 
     @staticmethod
     def _systemctl(machine: Machine | None, *args: str) -> list[str]:
-        user_scope = machine is None or not machine.rootful
-        return ["systemctl", *(["--user"] if user_scope else []), *args]
-
-    @staticmethod
-    def _needs_linger(machine: Machine | None) -> bool:
-        return machine is None or not machine.rootful
+        return ["systemctl", *(["--user"] if _is_user_service(machine) else []), *args]
 
     def _lingers(self, machine: Machine | None) -> bool:
         user = machine.ssh_user if machine else ""
@@ -85,27 +83,22 @@ class RestartService:
 
     def check(self) -> Status:
         """CHANGE if the service, or lingering where it is needed, is not enabled."""
-        try:
-            machine = self._target()
-        except StepError as error:
-            return Status.fail(str(error))
+        machine = self._target()
         enabled = self._run(machine, self._systemctl(machine, "is-enabled", RESTART_SERVICE))
         if enabled.stdout.strip() != "enabled":
             return Status.change(f"enable {RESTART_SERVICE}")
-        if self._needs_linger(machine) and not self._lingers(machine):
+        if _is_user_service(machine) and not self._lingers(machine):
             return Status.change("enable lingering, so the user service starts at boot without a login")
         where = f"in {machine.name}" if machine else "for this user"
-        scope = "" if machine and machine.rootful else " (user service, lingering)"
+        scope = " (user service, lingering)" if _is_user_service(machine) else ""
         return Status.ok(f"{RESTART_SERVICE} enabled {where}{scope}")
 
     def apply(self) -> None:
         """Enable the service and, for a user service, lingering."""
         machine = self._target()
         commands = [self._systemctl(machine, "enable", RESTART_SERVICE)]
-        if self._needs_linger(machine):
+        if _is_user_service(machine):
             user = machine.ssh_user if machine else ""
             commands.append(["sudo", "loginctl", "enable-linger", user] if user else ["loginctl", "enable-linger"])
         for command in commands:
-            result = self._run(machine, command)
-            if not result.ok:
-                raise StepError(f"{' '.join(command)} failed:\n{result.summary()}")
+            self._run(machine, command).require(" ".join(command))

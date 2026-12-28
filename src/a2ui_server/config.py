@@ -13,7 +13,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_PORT = 8780
 CONTAINER = "a2ui"
-OLD_VOLUME = "a2ui_data"  # where the first installs kept surfaces
 IMAGE_NAME = "localhost/a2ui-canvas"
 CONFIG_LABEL = "a2ui-server.config"
 MCP_SERVER_NAME = "a2ui"

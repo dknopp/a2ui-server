@@ -114,3 +114,33 @@ def test_exit_codes():
     assert summarize(results(Status.ok("")), Mode.CHECK) == EXIT_OK
     assert summarize(results(Status.change("")), Mode.CHECK) == EXIT_CHANGES_PENDING
     assert summarize(results(Status.fail("")), Mode.INSTALL) == EXIT_FAILED
+
+
+def test_starting_the_machine(settings):
+    start = ("podman", "machine", "start", "m1")
+    runner = FakeRunner({**machine_responses(running=False), start: CommandResult(0)})
+    MachineRunning(runner, settings).apply()
+    assert runner.called(*start)
+
+
+@pytest.mark.parametrize("rootful", [True, False])
+def test_enabling_the_restart_service(rootful):
+    runner = FakeRunner({**machine_responses(rootful=rootful), SSH: CommandResult(0)})
+    RestartService(runner, profile_for("darwin")).apply()
+    commands = [call[4:] for call in runner.calls if call[:4] == list(SSH)]
+    enable = ["enable", "podman-restart.service"]
+    if rootful:
+        assert commands == [["systemctl", *enable]]
+    else:
+        assert commands == [["systemctl", "--user", *enable], ["sudo", "loginctl", "enable-linger", "user"]]
+
+
+def test_installing_the_login_agent(settings, monkeypatch):
+    monkeypatch.setattr("shutil.which", lambda _: "/opt/homebrew/bin/podman")
+    runner = FakeRunner({**machine_responses(), ("launchctl", "bootstrap"): CommandResult(0)})
+    step = LoginAgent(runner, settings, 501)
+    step.apply()
+    assert step.check().state is State.OK
+    assert runner.calls[-3][:2] == ["launchctl", "bootstrap"]
+    monkeypatch.setattr("shutil.which", lambda _: None)
+    assert step.check().state is State.FAIL
