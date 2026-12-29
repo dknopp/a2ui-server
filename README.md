@@ -37,6 +37,9 @@ Start Claude, run `/a2ui:setup`, and restart Claude once it finishes. The page i
 | `/a2ui:check [options]` | Reports what is in place and what would change. |
 | `/a2ui:doctor [options]` | Checks everything, reads the server's log, and explains what is wrong. |
 
+**Use Claude Sonnet 5.5 or newer.** Claude picks a page layout from the `show` skill, and in our tests Sonnet 5.5 and 5.6
+did that every time. Haiku 5.5 sometimes skips the layout and makes a plainer page; running `/a2ui:show` yourself helps.
+
 ### Without the plugin
 
 ```

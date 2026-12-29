@@ -46,7 +46,7 @@ function text(value: unknown): CallToolResult {
 }
 
 export function createMcpServer(store: SurfaceStore, publicUrl: string): McpServer {
-  const server = new McpServer({name: 'a2ui', version: '0.2.0'}, {instructions: instructions(store)});
+  const server = new McpServer({name: 'a2ui', version: '0.2.1'}, {instructions: instructions(store)});
 
   const shown = (surface: Surface) => {
     const missing = missingBindings(surface);
