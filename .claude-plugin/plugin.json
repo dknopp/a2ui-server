@@ -2,7 +2,7 @@
   "name": "a2ui",
   "description": "Run a local A2UI page in Podman, so Claude can show dashboards, reports, forms and pickers when a UI beats text.",
   "version": "0.1.0",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "author": {
     "name": "dknopp"
   },

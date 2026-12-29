@@ -182,12 +182,9 @@ cd app && npm ci && npm run typecheck && npm test && npm run build && npm start
 
 ## License
 
-Copyright 2026 Dan Knopp. Licensed under the [GNU Affero General Public License, version 3 only](LICENSE).
+[MIT](LICENSE). Use it for anything, commercial or not.
 
-You can use, change and share this, commercially too. If you pass it on, or let people use your changed version over a
-network, you have to give them the complete source under the same license.
-
-To put it in a product without those terms, you need a commercial license: contact
-[dknopp on GitHub](https://github.com/dknopp).
+If it saves you some time and you'd like to say thanks, buy me a beer or a coffee: find me at
+[dknopp on GitHub](https://github.com/dknopp). Entirely optional.
 
 A2UI itself and the other libraries it uses keep their own licenses.

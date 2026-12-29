@@ -34,7 +34,7 @@ def test_versions_and_licenses_agree():
     package = json.loads((REPOSITORY / "app" / "package.json").read_text(encoding="utf-8"))
     plugin = manifest("plugin.json")
     assert plugin["version"] == project()["version"] == package["version"]
-    assert plugin["license"] == project()["license"] == package["license"] == "AGPL-3.0-only"
+    assert plugin["license"] == project()["license"] == package["license"] == "MIT"
     assert f"version: '{plugin['version']}'" in (REPOSITORY / "app/server/mcp.ts").read_text(encoding="utf-8")
 
 
