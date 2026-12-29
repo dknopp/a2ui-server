@@ -4,6 +4,7 @@ import {MessageProcessor, type SurfaceModel} from '@a2ui/web_core';
 import {byListOrder} from '../../shared/protocol.ts';
 import type {ActionReport, A2uiMessage, ServerEvents, SurfaceStatus, SurfaceSummary} from '../../shared/protocol.ts';
 import {pageCatalog} from './catalog.tsx';
+import {replaceOnChange} from './dataModel.ts';
 import {isLocked} from './lock.ts';
 
 export interface SurfaceView {
@@ -31,6 +32,10 @@ export class Canvas {
   /** Surfaces with edits the user has not submitted; a new surface must not take the page away from them. */
   readonly #edited = new Set<string>();
   readonly #processor = new MessageProcessor<ReactCatalogComponent>([pageCatalog], action => void this.#sendAction(action));
+
+  constructor() {
+    this.#processor.model.onSurfaceCreated.subscribe(({dataModel}) => void replaceOnChange(dataModel));
+  }
 
   start(): () => void {
     const events = new EventSource('/api/events');
