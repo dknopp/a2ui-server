@@ -8,7 +8,7 @@ A2UI is Google's open protocol for agent-made interfaces. Claude sends a JSON de
 components, never code, and the page draws it with React.
 
 It's a Claude Code plugin (it also works in the Claude desktop app's Code tab) plus a command-line
-installer, `a2ui-server`, built the same way as `bm-server`.
+installer, `a2ui-server`.
 
 ## Install
 
@@ -82,8 +82,8 @@ the tools carry their own instructions.
 4. **Surfaces folder:** `~/.a2ui-server/surfaces`, one JSON file per surface, outside the container and
    the Podman machine, so rebuilding or deleting either keeps them. On macOS the folder has to be one the
    machine shares, as your home folder is.
-5. **Restart at boot:** `podman-restart.service`, as `bm-server` does. On macOS a launchd agent also
-   starts the machine at login, unless `bm-server` already installed one.
+5. **Restart at boot:** `podman-restart.service` starts the container again. On macOS a launchd agent also
+   starts the machine at login.
 6. **Claude Code:** the MCP server `a2ui`, at user scope.
 
 To remove it:
@@ -95,14 +95,20 @@ podman rm --force a2ui
 
 Then delete `~/.a2ui-server` if you don't want the surfaces any more.
 
-## Opening the page
+## Using the page
+
+![The canvas: a searchable list of surfaces on the left, two of them pinned, and a "What I've been working on" page with totals, a stand-up and a card per project](docs/canvas.png)
+
+The list on the left holds every surface Claude has made for you. The page beside it updates as Claude works.
+
+### Opening it
 
 `/a2ui:show` opens the page in your default browser. If a browser already has the canvas open, it switches to that
 tab instead, looking in the default browser first (Windows: Chrome, Edge, Firefox, Brave, Vivaldi, Opera; macOS:
 Chrome, Safari, Edge, Brave, Vivaldi, after you allow it once). Linux has no common way to switch tabs, so there it
 always opens a new one.
 
-## Finding, pinning and naming surfaces
+### Finding, pinning and naming surfaces
 
 The box above the surface list searches by name. Point at a surface in the list to pin, rename or delete it.
 Renaming changes only the name: the link and the file stay the same. Your name stays when Claude renders
@@ -153,9 +159,8 @@ The catalog is A2UI's basic one plus six components it lacks: `Grid`, `Stat`, `C
 
 - **No compose:** there is one container, so `podman run` is enough, and macOS and Linux users don't
   need a compose provider.
-- **Host networking on Windows, a published port on macOS:** for the reasons in `bm-server`'s README.
-  Podman's rootful WSL machine doesn't forward published ports to Windows, and the macOS machine
-  forwards only those.
+- **Host networking on Windows, a published port on macOS:** Podman's rootful WSL
+  machine doesn't forward published ports to Windows, and the macOS machine forwards only those.
 - **MCP registration in the installer, not the plugin:** a plugin's `.mcp.json` would fix the port.
 
 ## Development
@@ -169,7 +174,7 @@ cd app && npm ci && npm run typecheck && npm test && npm run build && npm start
 
 | Path | What |
 |---|---|
-| `src/a2ui_server/` | the installer: `cli.py` (steps and options), `podman.py` (image, container), `server_steps.py` (is it answering?), `storage.py` (surfaces folder), `claude.py`, and the parts shared with `bm-server` |
+| `src/a2ui_server/` | the installer: `cli.py` (steps and options), `podman.py` (image, container), `server_steps.py` (is it answering?), `storage.py` (surfaces folder), `claude.py` (MCP registration), `machine.py` and `launch_agent.py` (the Podman machine), `browser.py` (opening the page) |
 | `app/shared/` | component schemas and the page's protocol, used by both sides |
 | `app/server/` | `surfaces.ts` (validation), `store.ts` (state, files), `mcp.ts` (tools), `http.ts`, `stdio.ts` |
 | `app/web/` | the React page |

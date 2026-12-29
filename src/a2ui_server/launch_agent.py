@@ -12,8 +12,6 @@ from a2ui_server.runner import Runner
 from a2ui_server.steps import Status, Step, StepError
 
 AGENT_LABEL = "local.a2ui-server.podman-machine"
-# basic-memory-server installs the same agent; one is enough.
-EQUIVALENT_LABEL = "local.bm-server.podman-machine"
 
 
 def agent_plist(podman_path: str, machine_name: str) -> bytes:
@@ -53,14 +51,6 @@ class LoginAgent(Step):
             return None
         return agent_plist(podman_path, machine.name)
 
-    def _bm_server_starts_it(self, wanted: bytes) -> bool:
-        """True if basic-memory-server's agent already starts the same machine."""
-        other = self.settings.launch_agents_dir / f"{EQUIVALENT_LABEL}.plist"
-        if not other.exists():
-            return False
-        command = "ProgramArguments"
-        return plistlib.loads(other.read_bytes()).get(command) == plistlib.loads(wanted)[command]
-
     def check(self) -> Status:
         """CHANGE if the agent is missing or different."""
         wanted = self._wanted()
@@ -68,8 +58,6 @@ class LoginAgent(Step):
             return Status.fail("podman or its machine not found")
         if self.plist_path.exists() and self.plist_path.read_bytes() == wanted:
             return Status.ok(f"launchd agent {AGENT_LABEL}")
-        if self._bm_server_starts_it(wanted):
-            return Status.ok(f"launchd agent {EQUIVALENT_LABEL}, from basic-memory-server")
         return Status.change(f"install the launchd agent {self.plist_path}")
 
     def apply(self) -> None:

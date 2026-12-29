@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import plistlib
 from dataclasses import replace
 
 import pytest
@@ -10,7 +9,7 @@ from conftest import NO_MACHINES, FakeRunner, machine_responses
 
 from a2ui_server.claude import McpRegistration, registered_url
 from a2ui_server.cli import EXIT_CHANGES_PENDING, EXIT_FAILED, EXIT_OK, build_steps, parse_args, summarize
-from a2ui_server.launch_agent import EQUIVALENT_LABEL, LoginAgent, agent_plist
+from a2ui_server.launch_agent import LoginAgent, agent_plist
 from a2ui_server.machine_steps import MachineRunning, RestartService
 from a2ui_server.platforms import NetworkMode, profile_for
 from a2ui_server.runner import CommandResult
@@ -72,16 +71,14 @@ def test_restart_service_on_linux_needs_lingering():
     assert RestartService(with_linger, profile_for("linux")).check().state is State.OK
 
 
-def test_login_agent_is_not_installed_twice(settings, monkeypatch):
+def test_the_login_agent_follows_the_machine(settings, monkeypatch):
     monkeypatch.setattr("shutil.which", lambda _: "/opt/homebrew/bin/podman")
     step = LoginAgent(FakeRunner(machine_responses()), settings, 501)
     assert step.check().state is State.CHANGE
     settings.launch_agents_dir.mkdir()
-    other = settings.launch_agents_dir / f"{EQUIVALENT_LABEL}.plist"
-    other.write_bytes(agent_plist("/opt/homebrew/bin/podman", "another-machine"))
+    step.plist_path.write_bytes(agent_plist("/opt/homebrew/bin/podman", "another-machine"))
     assert step.check().state is State.CHANGE
-    agent = plistlib.loads(agent_plist("/opt/homebrew/bin/podman", "m1")) | {"Label": EQUIVALENT_LABEL}
-    other.write_bytes(plistlib.dumps(agent))
+    step.plist_path.write_bytes(agent_plist("/opt/homebrew/bin/podman", "m1"))
     assert step.check().state is State.OK
 
 
