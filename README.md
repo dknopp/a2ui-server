@@ -182,10 +182,12 @@ cd app && npm ci && npm run typecheck && npm test && npm run build && npm start
 
 ## License
 
-Free for noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE). That covers personal
-projects, study and hobby use, and use by charities, schools, public research and government bodies.
+Copyright 2026 Dan Knopp. Licensed under the [GNU Affero General Public License, version 3 only](LICENSE).
 
-**Commercial use needs a paid license.** That includes putting any part of this in a product or service, and
-using it inside a business. To get one, contact [dknopp on GitHub](https://github.com/dknopp) before you start.
+You can use, change and share this, commercially too. If you pass it on, or let people use your changed version over a
+network, you have to give them the complete source under the same license.
 
-This is source-available, not open source. A2UI itself and the other libraries it uses keep their own licenses.
+To put it in a product without those terms, you need a commercial license: contact
+[dknopp on GitHub](https://github.com/dknopp).
+
+A2UI itself and the other libraries it uses keep their own licenses.
