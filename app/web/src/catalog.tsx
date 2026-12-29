@@ -3,21 +3,12 @@ import {createComponentImplementation, type ReactCatalogComponent} from '@a2ui/r
 import type {Catalog} from '@a2ui/web_core';
 import {basicCatalog} from '@a2ui/web_core/catalogs/basic/v1';
 import type {CSSProperties, ReactNode} from 'react';
-import {BadgeApi, CATALOG_ID, ChartApi, GridApi, MeterApi, StatApi, TableApi, type ToneName} from '../../shared/components.ts';
+import {BadgeApi, BoardApi, CATALOG_ID, ChartApi, GridApi, MeterApi, StatApi, TableApi} from '../../shared/components.ts';
+import {Board} from './Board.tsx';
 import {Chart} from './Chart.tsx';
 import {DataTable} from './DataTable.tsx';
 import {asRows, formatValue} from './format.ts';
-
-// Status is never color alone: each tone has a mark too.
-const TONE_MARKS: Record<ToneName, string> = {neutral: '', good: '✓', warning: '!', critical: '✕'};
-
-function ToneMark({tone = 'neutral'}: {tone?: ToneName}) {
-  return tone === 'neutral' ? null : (
-    <span className={`tone-mark tone-${tone}`} role="img" aria-label={tone}>
-      {TONE_MARKS[tone]}
-    </span>
-  );
-}
+import {ToneMark} from './ToneMark.tsx';
 
 /** Our hosts are `display: contents`, so this element is the flex item that `weight` applies to. */
 function Item({weight, className, style, children}: {weight?: number; className?: string; style?: CSSProperties; children: ReactNode}) {
@@ -118,7 +109,13 @@ const Meter = createComponentImplementation(MeterApi, ({props}) => {
   );
 });
 
+const BoardComponent = createComponentImplementation(BoardApi, ({props}) => (
+  <Item weight={props.weight} className="board-item">
+    <Board lanes={props.lanes} items={asRows(props.items)} />
+  </Item>
+));
+
 export const pageCatalog = (basicCatalog as unknown as Catalog<ReactCatalogComponent>).derive({
   catalogId: CATALOG_ID,
-  components: [...basicCatalog.components.keys(), Grid, Stat, ChartComponent, Table, Badge, Meter],
+  components: [...basicCatalog.components.keys(), Grid, Stat, ChartComponent, Table, Badge, Meter, BoardComponent],
 });

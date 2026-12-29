@@ -105,66 +105,51 @@ The user ticks rows, then picks what happens to them. `selected` holds the `rowK
 }
 ```
 
-## Ticket board
+## Task board
 
-Work in any ticketing system: issues, tickets, pull requests, support cases. What needs the user comes first, as cards that say why and link to the item; the rest follows as a chart by stage and tables.
+Work in any task system: Jira, GitHub or GitLab issues, a support queue, a to-do list. A `Board` shows each item as a card in the lane for its stage, colored by the lane.
 
-- Use the system's own stage names, in workflow order, and one chart series per project, team or queue (up to about five).
-- Give each item that needs the user its own card. If many need the same thing, use one card for the group and list them in the table.
-- Say in the headline whether work is moving or stalled, and in the note when the data was read and what was left out.
-- `openUrl` buttons open the item and don't lock the page. Add an `event` button only for something you will do when it's pressed.
-- Leave out a section that would be empty.
+- Start with these lanes, and rename, drop or add some to fit the system's own stages. "Needs review" means it needs the user: something to approve, merge or decide. "Blocked" is stuck until something changes; work that only waits its turn is "To do". Give the reason in the summary.
+- Lead with a headline that says what needs the user, then the board.
+- Keep `summary` to one short sentence: what it does, or what it waits for. Use `tag` for the one thing to notice, such as "Ready to merge", and link the ticket and pull request.
+- **Move a card with a one-item `update`, not another `render`.** It costs a line instead of the whole board, and open pages show it right away. Send the headline in the same call if it changed. To add a card, set the index after the last one.
+- A lane shows its first few cards and a count, so put the most urgent items first in `items`.
+- An item whose `lane` matches no lane appears under "Other", so nothing gets lost.
+- Say in the note when the data was read and what was left out.
 
 ```json
 {
-  "surface_id": "ticket-board",
-  "title": "Open tickets",
+  "surface_id": "task-board",
+  "title": "Tasks",
   "components": [
-    {"id": "root", "component": "Column", "children": ["headline", "stats", "attention_head", "attention", "review", "progress_head", "progress", "next", "note"]},
+    {"id": "root", "component": "Column", "children": ["headline", "board", "note"]},
     {"id": "headline", "component": "Text", "text": {"@path": "/headline"}},
-    {"id": "stats", "component": "Grid", "minWidth": 170, "children": ["in_review", "blocked", "active", "queued"]},
-    {"id": "in_review", "component": "Stat", "label": "Needs review", "value": {"@path": "/totals/review"}, "tone": "warning"},
-    {"id": "blocked", "component": "Stat", "label": "Blocked", "value": {"@path": "/totals/blocked"}, "tone": "critical"},
-    {"id": "active", "component": "Stat", "label": "In progress", "value": {"@path": "/totals/active"}},
-    {"id": "queued", "component": "Stat", "label": "Up next", "value": {"@path": "/totals/queued"}},
-    {"id": "attention_head", "component": "Text", "text": "## Needs you"},
-    {"id": "attention", "component": "Grid", "minWidth": 340, "children": {"componentId": "item", "path": "/attention"}},
-    {"id": "item", "component": "Card", "child": "item_body"},
-    {"id": "item_body", "component": "Column", "children": ["item_stage", "item_title", "item_why", "item_open"]},
-    {"id": "item_stage", "component": "Badge", "text": {"@path": "stage"}, "tone": "warning"},
-    {"id": "item_title", "component": "Text", "text": {"@call": "formatString", "args": {"value": "### ${title}\n\n${where}"}}},
-    {"id": "item_why", "component": "Text", "text": {"@path": "why"}},
-    {"id": "item_open", "component": "Button", "variant": "primary", "child": "item_open_label", "action": {"functionCall": {"@call": "openUrl", "args": {"url": {"@path": "url"}}}}},
-    {"id": "item_open_label", "component": "Text", "text": {"@path": "open"}},
-    {"id": "review", "component": "Table", "title": "Waiting for review", "columns": [{"key": "key", "label": "Ticket"}, {"key": "title", "label": "Title"}, {"key": "owner", "label": "Owner"}, {"key": "since", "label": "Waiting since", "format": "date"}], "rows": {"@path": "/review"}},
-    {"id": "progress_head", "component": "Text", "text": "## In progress"},
-    {"id": "progress", "component": "Grid", "minWidth": 380, "children": ["stages", "working"]},
-    {"id": "stages", "component": "Chart", "kind": "stackedBar", "title": "Open tickets by stage", "data": {"@path": "/stages"}, "x": "stage", "series": [{"key": "web", "label": "Web"}, {"key": "mobile", "label": "Mobile"}], "height": 240},
-    {"id": "working", "component": "Table", "title": "Being worked on", "columns": [{"key": "key", "label": "Ticket"}, {"key": "title", "label": "Title"}, {"key": "owner", "label": "Owner"}, {"key": "updated", "label": "Last updated", "format": "date"}], "rows": {"@path": "/active"}},
-    {"id": "next", "component": "Table", "title": "Up next", "columns": [{"key": "key", "label": "Ticket"}, {"key": "title", "label": "Title"}, {"key": "priority", "label": "Priority"}], "rows": {"@path": "/queued"}},
+    {"id": "board", "component": "Board", "items": {"@path": "/items"}, "lanes": [
+      {"key": "todo", "label": "To do"},
+      {"key": "doing", "label": "In progress", "tone": "active"},
+      {"key": "blocked", "label": "Blocked", "tone": "critical"},
+      {"key": "review", "label": "Needs review", "tone": "warning"},
+      {"key": "done", "label": "Done", "tone": "good", "folded": true}
+    ]},
     {"id": "note", "component": "Text", "variant": "caption", "text": {"@path": "/note"}}
   ],
   "data": {
-    "headline": "**2 tickets need your review and 1 is blocked on a decision.** 2 more are moving.",
-    "totals": {"review": 2, "blocked": 1, "active": 2, "queued": 1},
-    "attention": [
-      {"stage": "Needs review", "title": "Remember the last filter", "where": "Web, WEB-41", "why": "Waiting 3 days. Checks pass, and it touches 4 files.", "open": "Open WEB-41", "url": "https://tickets.example.com/WEB-41"},
-      {"stage": "Blocked", "title": "Offline mode", "where": "Mobile, MOB-12", "why": "Needs a decision: how long should offline data be kept?", "open": "Open MOB-12", "url": "https://tickets.example.com/MOB-12"}
+    "headline": "**2 tasks need your review and 1 is blocked on a decision.** 2 more are moving.",
+    "items": [
+      {"key": "WEB-41", "title": "Remember the last filter", "lane": "review", "tag": "Ready to merge", "summary": "Keeps the filter when you come back to the list.", "links": [{"label": "PR 128", "url": "https://git.example.com/web/pull/128"}, {"label": "Ticket", "url": "https://tickets.example.com/WEB-41"}]},
+      {"key": "WEB-44", "title": "Fix the date format", "lane": "review", "tag": "Plan to approve", "summary": "One format everywhere. Nothing is built yet.", "links": [{"label": "Ticket", "url": "https://tickets.example.com/WEB-44"}]},
+      {"key": "MOB-12", "title": "Offline mode", "lane": "blocked", "tag": "Needs an answer", "summary": "How long should offline data be kept?", "links": [{"label": "Ticket", "url": "https://tickets.example.com/MOB-12"}]},
+      {"key": "WEB-46", "title": "Speed up search", "lane": "doing", "summary": "Adding an index. Ada started it today."},
+      {"key": "MOB-15", "title": "Dark theme", "lane": "doing", "summary": "Screens are done, icons are left."},
+      {"key": "MOB-17", "title": "Share a saved list", "lane": "todo", "summary": "Starts once MOB-12 is done."},
+      {"key": "WEB-39", "title": "Move to the new login page", "lane": "done", "links": [{"label": "PR 121", "url": "https://git.example.com/web/pull/121"}]}
     ],
-    "review": [
-      {"key": "WEB-41", "title": "Remember the last filter", "owner": "Ada", "since": "2026-03-02"},
-      {"key": "WEB-44", "title": "Fix the date format", "owner": "Lin", "since": "2026-03-04"}
-    ],
-    "stages": [{"stage": "Up next", "web": 0, "mobile": 1}, {"stage": "In progress", "web": 1, "mobile": 1}, {"stage": "Blocked", "web": 0, "mobile": 1}, {"stage": "Review", "web": 2, "mobile": 0}],
-    "active": [
-      {"key": "WEB-46", "title": "Speed up search", "owner": "Ada", "updated": "2026-03-05"},
-      {"key": "MOB-15", "title": "Dark theme", "owner": "Sam", "updated": "2026-03-04"}
-    ],
-    "queued": [{"key": "MOB-17", "title": "Share a saved list", "priority": "High"}],
-    "note": "Read from the ticket system on March 5, 2026. It doesn't refresh by itself. Closed tickets are left out."
+    "note": "Read from the ticket system on March 5, 2026 at 14:10. It doesn't refresh by itself. Tasks closed before March are left out."
   }
 }
 ```
+
+When WEB-41 is merged: `{"surface_id": "task-board", "data": [{"path": "/items/0/lane", "value": "done"}, {"path": "/items/0/tag", "value": null}, {"path": "/headline", "value": "**1 task needs your review and 1 is blocked on a decision.** 2 more are moving."}]}`.
 
 ## Work summary
 

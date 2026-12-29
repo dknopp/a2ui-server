@@ -9,7 +9,7 @@ import {missingBindings, type Component, type Surface} from './surfaces.ts';
 
 const INSTRUCTIONS = `Shows A2UI interfaces (dashboards, reports, forms, pickers) on a local web page the user has open.
 Use it when a UI beats text: several numbers to compare, a chart, a table to sort, or several inputs to collect.
-Before you build a page, use the a2ui:show skill if you have it, and copy the layout in its references/patterns.md that matches: dashboard, report, form, review queue, ticket board or work summary.
+Before you build a page, use the a2ui:show skill if you have it, and copy the layout in its references/patterns.md that matches: dashboard, report, form, review queue, task board or work summary.
 Workflow: components() once for the catalog, render() a surface, give the user its URL, then wait_for_action() if it has buttons.
 Change an existing surface with update() rather than rendering it again.`;
 
@@ -36,6 +36,7 @@ Inputs (TextField, CheckBox, ChoicePicker, Slider, DateTimeInput, Table.selected
 Action = {"event": {"name": "submit", "context": {"key": <literal or @path>}}} to tell Claude, or {"functionCall": {"@call": "openUrl", "args": {"url": "https://..."}}}.
 CheckRule = {"condition": {"@call": "required", "args": {"value": {"@path": "/x"}}}, "message": "..."}. On a Button, a failing check disables it.
 Text supports Markdown ("## Heading", lists, **bold**). Any component takes "weight" inside a Row or Column.
+Board items = [{key, title, lane, summary?, tag?, links?: [{label, url}]}]. Move a card by updating only its lane: {"path": "/items/3/lane", "value": "done"}.
 Remote images and media are blocked: use data: URLs.`;
 
 const surfaceId = z.string().describe('Lowercase letters, digits and hyphens, e.g. "sales-dashboard"');
@@ -46,7 +47,7 @@ function text(value: unknown): CallToolResult {
 }
 
 export function createMcpServer(store: SurfaceStore, publicUrl: string): McpServer {
-  const server = new McpServer({name: 'a2ui', version: '0.2.1'}, {instructions: instructions(store)});
+  const server = new McpServer({name: 'a2ui', version: '0.3.0'}, {instructions: instructions(store)});
 
   const shown = (surface: Surface) => {
     const missing = missingBindings(surface);
