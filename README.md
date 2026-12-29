@@ -182,4 +182,10 @@ cd app && npm ci && npm run typecheck && npm test && npm run build && npm start
 
 ## License
 
-[Apache-2.0](LICENSE), the same as A2UI.
+Free for noncommercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE). That covers personal
+projects, study and hobby use, and use by charities, schools, public research and government bodies.
+
+**Commercial use needs a paid license.** That includes putting any part of this in a product or service, and
+using it inside a business. To get one, contact [dknopp on GitHub](https://github.com/dknopp) before you start.
+
+This is source-available, not open source. A2UI itself and the other libraries it uses keep their own licenses.

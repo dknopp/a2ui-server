@@ -34,7 +34,7 @@ def test_versions_and_licenses_agree():
     package = json.loads((REPOSITORY / "app" / "package.json").read_text(encoding="utf-8"))
     plugin = manifest("plugin.json")
     assert plugin["version"] == project()["version"] == package["version"]
-    assert plugin["license"] == project()["license"] == package["license"] == "Apache-2.0"
+    assert plugin["license"] == project()["license"] == package["license"] == "PolyForm-Noncommercial-1.0.0"
     assert f"version: '{plugin['version']}'" in (REPOSITORY / "app/server/mcp.ts").read_text(encoding="utf-8")
 
 
