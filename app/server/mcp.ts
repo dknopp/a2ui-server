@@ -9,6 +9,7 @@ import {missingBindings, type Component, type Surface} from './surfaces.ts';
 
 const INSTRUCTIONS = `Shows A2UI interfaces (dashboards, reports, forms, pickers) on a local web page the user has open.
 Use it when a UI beats text: several numbers to compare, a chart, a table to sort, or several inputs to collect.
+Before you build a page, use the a2ui:show skill if you have it, and copy the layout in its references/patterns.md that matches: dashboard, report, form, review queue, ticket board or work summary.
 Workflow: components() once for the catalog, render() a surface, give the user its URL, then wait_for_action() if it has buttons.
 Change an existing surface with update() rather than rendering it again.`;
 
@@ -45,7 +46,7 @@ function text(value: unknown): CallToolResult {
 }
 
 export function createMcpServer(store: SurfaceStore, publicUrl: string): McpServer {
-  const server = new McpServer({name: 'a2ui', version: '0.1.0'}, {instructions: instructions(store)});
+  const server = new McpServer({name: 'a2ui', version: '0.2.0'}, {instructions: instructions(store)});
 
   const shown = (surface: Surface) => {
     const missing = missingBindings(surface);

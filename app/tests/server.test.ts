@@ -238,3 +238,7 @@ test('refuses other hosts, other origins and paths outside the page folder', asy
   assert.equal(await statusFor({}, '/..%2fpackage.json'), 404);
   assert.equal(await statusFor({}, '/'), 200);
 });
+
+test('every session is pointed to the layouts when it connects', () => {
+  assert.match(client.getInstructions() ?? '', /a2ui:show skill.*references\/patterns\.md/);
+});
