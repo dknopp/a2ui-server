@@ -171,6 +171,7 @@ Work in any ticketing system: issues, tickets, pull requests, support cases. Wha
 What the user has been working on over a day, week or month. You curate it from whatever records exist: work logs, notes, commits, tickets, calendar, this conversation. It shows what you know of, not everything they did, so say where it came from.
 
 - Group by project or area. Merge entries about the same thing, and write outcomes ("Cut page load to 1.8 s") rather than activity ("Worked on performance").
+- Write the stand-up so the user can read it aloud to their team or manager: first person, full sentences, about 150 words. Say what each project is for and what changed, without ticket numbers or tool names. End with what is next and what they are waiting on, or that nothing is blocked. Rewrite it whenever the rest of the page changes.
 - Give each main project a card saying where it stands, up to about six. Put the rest in the table.
 - Count only what the records show. Never estimate hours, and don't present the counts as a measure of productivity.
 - List as open only what the records leave open. Mark anything you inferred as "probably".
@@ -182,13 +183,18 @@ What the user has been working on over a day, week or month. You curate it from 
   "surface_id": "work-summary",
   "title": "What I've been working on",
   "components": [
-    {"id": "root", "component": "Column", "children": ["headline", "stats", "projects_head", "projects", "activity", "done", "details", "note"]},
+    {"id": "root", "component": "Column", "children": ["headline", "stats", "standup", "projects_head", "projects", "activity", "done", "details", "note"]},
     {"id": "headline", "component": "Text", "text": {"@path": "/headline"}},
     {"id": "stats", "component": "Grid", "minWidth": 170, "children": ["finished", "areas", "decided", "open"]},
     {"id": "finished", "component": "Stat", "label": "Finished", "value": {"@path": "/totals/finished"}},
     {"id": "areas", "component": "Stat", "label": "Projects touched", "value": {"@path": "/totals/projects"}},
     {"id": "decided", "component": "Stat", "label": "Decisions made", "value": {"@path": "/totals/decisions"}},
     {"id": "open", "component": "Stat", "label": "Still open", "value": {"@path": "/totals/open"}},
+    {"id": "standup", "component": "Card", "child": "standup_body"},
+    {"id": "standup_body", "component": "Column", "children": ["standup_head", "standup_parts"]},
+    {"id": "standup_head", "component": "Text", "text": "### Stand-up"},
+    {"id": "standup_parts", "component": "Column", "children": {"componentId": "standup_part", "path": "/standup"}},
+    {"id": "standup_part", "component": "Text", "text": {"@path": "text"}},
     {"id": "projects_head", "component": "Text", "text": "## Where things stand"},
     {"id": "projects", "component": "Grid", "minWidth": 300, "children": {"componentId": "project", "path": "/projects"}},
     {"id": "project", "component": "Card", "child": "project_body"},
@@ -207,6 +213,12 @@ What the user has been working on over a day, week or month. You curate it from 
   "data": {
     "headline": "**Mostly the website this week: it's on the new host and loads in under 2 seconds.** The client report is drafted but waiting on figures.",
     "totals": {"finished": 6, "projects": 3, "decisions": 2, "open": 4},
+    "standup": [
+      {"text": "Most of my week went into the website. It's on the new host now, and pages load in under two seconds instead of four. The contact form had stopped working after the move, so I fixed that too."},
+      {"text": "I also drafted the findings for the client report, and started on hiring by writing the interview questions."},
+      {"text": "**Next:** turn off the old host, and agree on who does the interviews."},
+      {"text": "**Waiting on:** cost figures from finance. The report can't be finished without them."}
+    ],
     "projects": [
       {"name": "Website", "state": "On track", "summary": "Moved to the new host, made faster, and the contact form works again.", "next": "Turn off the old host"},
       {"name": "Client report", "state": "Waiting on someone", "summary": "Findings are drafted. The cost section needs figures from finance.", "next": "Add the costs once they arrive"},
