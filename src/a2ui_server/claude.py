@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from a2ui_server.config import MCP_SERVER_NAME, Settings
-from a2ui_server.runner import COMMAND_NOT_FOUND, Runner
+from a2ui_server.runner import COMMAND_NOT_FOUND, CommandResult, Runner
 from a2ui_server.steps import Status, Step
 
 CLI_TIMEOUT_SECONDS = 60
 
 
-def registered_url(output: str) -> str | None:
-    """The URL line of `claude mcp get`, if any."""
-    for line in output.splitlines():
+def registered_url(answer: CommandResult) -> str | None:
+    """The URL in the answer of `claude mcp get`; None if the server isn't registered."""
+    for line in answer.stdout.splitlines() if answer.ok else []:
         key, _, value = line.strip().partition(":")
         if key.strip().lower() == "url":
             return value.strip()
@@ -31,18 +31,15 @@ class McpRegistration(Step):
         scope = ["--transport", "http", "--scope", "user"]
         return ["claude", "mcp", "add", *scope, MCP_SERVER_NAME, self.settings.mcp_url]
 
-    def _current_url(self) -> tuple[bool, str | None]:
-        """(claude CLI found, registered URL or None)."""
-        result = self.runner.run(["claude", "mcp", "get", MCP_SERVER_NAME], timeout=CLI_TIMEOUT_SECONDS)
-        if result.returncode == COMMAND_NOT_FOUND:
-            return False, None
-        return True, registered_url(result.stdout) if result.ok else None
+    def _get(self) -> CommandResult:
+        return self.runner.run(["claude", "mcp", "get", MCP_SERVER_NAME], timeout=CLI_TIMEOUT_SECONDS)
 
     def check(self) -> Status:
         """WARN without the claude CLI; CHANGE if missing or pointing elsewhere."""
-        found, url = self._current_url()
-        if not found:
+        answer = self._get()
+        if answer.returncode == COMMAND_NOT_FOUND:
             return Status.warn(f"claude CLI not found; add the server yourself: {' '.join(self._add_command())}")
+        url = registered_url(answer)
         if url == self.settings.mcp_url:
             return Status.ok(f"{MCP_SERVER_NAME} -> {url}")
         if url:
@@ -51,8 +48,7 @@ class McpRegistration(Step):
 
     def apply(self) -> None:
         """Remove any user-scope entry, then add the server."""
-        _, url = self._current_url()
-        if url:
+        if registered_url(self._get()):
             remove = ["claude", "mcp", "remove", MCP_SERVER_NAME, "--scope", "user"]
             self.runner.run(remove, timeout=CLI_TIMEOUT_SECONDS)
         self.runner.run(self._add_command(), timeout=CLI_TIMEOUT_SECONDS).require("claude mcp add")

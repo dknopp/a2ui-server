@@ -6,9 +6,9 @@ import plistlib
 from dataclasses import replace
 
 import pytest
-from conftest import FakeRunner, machine_responses
+from conftest import NO_MACHINES, FakeRunner, machine_responses
 
-from a2ui_server.claude import McpRegistration
+from a2ui_server.claude import McpRegistration, registered_url
 from a2ui_server.cli import EXIT_CHANGES_PENDING, EXIT_FAILED, EXIT_OK, build_steps, parse_args, summarize
 from a2ui_server.launch_agent import EQUIVALENT_LABEL, LoginAgent, agent_plist
 from a2ui_server.machine_steps import MachineRunning, RestartService
@@ -49,7 +49,7 @@ def test_skip_claude_and_doctor(settings):
 
 
 def test_machine_step(settings):
-    assert MachineRunning(FakeRunner(), settings).check().state is State.FAIL
+    assert MachineRunning(FakeRunner(NO_MACHINES), settings).check().state is State.FAIL
     assert MachineRunning(FakeRunner(machine_responses(running=False)), settings).check().state is State.CHANGE
     rootless = FakeRunner(machine_responses(rootful=False))
     assert MachineRunning(rootless, settings).check().state is State.WARN
@@ -91,6 +91,18 @@ def test_registration(settings):
     assert McpRegistration(FakeRunner(), settings).check().state is State.CHANGE
     registered = FakeRunner({get: CommandResult(0, f"a2ui:\n  URL: {settings.mcp_url}\n")})
     assert McpRegistration(registered, settings).check().state is State.OK
+
+
+def test_a_failed_lookup_is_not_read_as_a_registration():
+    line = "  URL: http://127.0.0.1:8780/mcp\n"
+    assert registered_url(CommandResult(0, line)) == "http://127.0.0.1:8780/mcp"
+    assert registered_url(CommandResult(1, line)) is None
+
+
+def test_enabling_lingering_on_a_linux_host_needs_no_sudo():
+    runner = FakeRunner({("systemctl",): CommandResult(0), ("loginctl",): CommandResult(0)})
+    RestartService(runner, profile_for("linux")).apply()
+    assert runner.calls[-1] == ["loginctl", "enable-linger"]
 
 
 def test_registration_replaces_an_old_address(settings):

@@ -35,6 +35,9 @@ class FakeRunner:
         return any(tuple(call[: len(prefix)]) == prefix for call in self.calls)
 
 
+NO_MACHINES = {("podman", "machine", "list"): CommandResult(0, "[]")}
+
+
 def machine_responses(running: bool = True, rootful: bool = True) -> dict[tuple[str, ...], CommandResult]:
     """Fake `podman machine list` and `inspect` answers for one machine called m1."""
     listed: list[dict[str, Any]] = [{"Name": "m1", "Running": running, "Default": True}]

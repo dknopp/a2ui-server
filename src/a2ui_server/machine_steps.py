@@ -24,6 +24,11 @@ def _is_user_service(machine: Machine | None) -> bool:
     return machine is None or not machine.rootful
 
 
+def _machine_user(machine: Machine | None) -> list[str]:
+    """The user argument for loginctl: the machine's login user; nothing on a Linux host, where it means "me"."""
+    return [machine.ssh_user] if machine and machine.ssh_user else []
+
+
 class MachineRunning(Step):
     """The Podman machine exists and is running; host networking also wants it rootful."""
 
@@ -77,9 +82,8 @@ class RestartService(Step):
         return ["systemctl", *(["--user"] if _is_user_service(machine) else []), *args]
 
     def _lingers(self, machine: Machine | None) -> bool:
-        user = machine.ssh_user if machine else ""
-        result = self._run(machine, ["loginctl", "show-user", *([user] if user else []), "--property=Linger"])
-        return result.stdout.strip() == "Linger=yes"
+        shown = self._run(machine, ["loginctl", "show-user", *_machine_user(machine), "--property=Linger"])
+        return shown.stdout.strip() == "Linger=yes"
 
     def check(self) -> Status:
         """CHANGE if the service, or lingering where it is needed, is not enabled."""
@@ -98,7 +102,7 @@ class RestartService(Step):
         machine = self._target()
         commands = [self._systemctl(machine, "enable", RESTART_SERVICE)]
         if _is_user_service(machine):
-            user = machine.ssh_user if machine else ""
-            commands.append(["sudo", "loginctl", "enable-linger", user] if user else ["loginctl", "enable-linger"])
+            user = _machine_user(machine)
+            commands.append([*(["sudo"] if user else []), "loginctl", "enable-linger", *user])
         for command in commands:
             self._run(machine, command).require(" ".join(command))

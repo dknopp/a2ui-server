@@ -75,7 +75,7 @@ def test_only_doctor_goes_on_after_a_failure():
     assert states([Scripted(FAIL), Scripted(OK)], Mode.DOCTOR) == [State.FAIL, State.OK]
 
 
-@pytest.mark.parametrize("error", [StepError("no luck"), CommandError("no luck")])
+@pytest.mark.parametrize("error", [StepError("no luck"), CommandError("no luck"), OSError("no luck")])
 def test_errors_become_failures_wherever_they_happen(error):
     unreadable = Scripted(error)
     not_applied = Scripted(CHANGE, apply_error=error)

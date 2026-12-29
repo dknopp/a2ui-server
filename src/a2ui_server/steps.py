@@ -70,6 +70,10 @@ class StepError(Exception):
     """A step could not read its state or make its change; the message is shown to the user."""
 
 
+# What a step may run into; anything else is a bug and shows as one.
+STEP_PROBLEMS = (StepError, CommandError, OSError)
+
+
 class Step(ABC):
     """One part of the setup."""
 
@@ -80,11 +84,11 @@ class Step(ABC):
     def check(self) -> Status:
         """Report the current state without changing anything.
 
-        Raises StepError or CommandError if it can't be read.
+        Raises one of STEP_PROBLEMS if it can't be read.
         """
 
     def apply(self) -> None:  # noqa: B027 - steps that only check have nothing to apply
-        """Make the change check() described; raise StepError or CommandError if it fails."""
+        """Make the change check() described; raise one of STEP_PROBLEMS if it fails."""
 
 
 class ServerStep(Step):
@@ -133,7 +137,7 @@ def run_steps(steps: Sequence[Step], mode: Mode, report: Reporter) -> list[StepR
 def _check(step: Step) -> StepResult:
     try:
         return StepResult(step.name, step.check())
-    except (StepError, CommandError) as error:
+    except STEP_PROBLEMS as error:
         return StepResult(step.name, Status.fail(str(error)))
 
 
@@ -141,7 +145,7 @@ def _apply(step: Step) -> StepResult:
     """Make the step's change, then check that it took."""
     try:
         step.apply()
-    except (StepError, CommandError) as error:
+    except STEP_PROBLEMS as error:
         return StepResult(step.name, Status.fail(str(error)))
     after = _check(step)
     if after.status.state is State.CHANGE:

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from a2ui_server.runner import CommandResult, Runner
+from a2ui_server.runner import CommandError, CommandResult, Runner
 
 
 @dataclass(frozen=True)
@@ -24,9 +24,8 @@ class Machine:
     ssh_user: str
 
     @classmethod
-    def from_json(cls, listed: dict[str, Any], inspected: dict[str, Any] | None) -> Machine:
-        """Build from a `machine list` entry and, when available, the `machine inspect` entry."""
-        inspected = inspected or {}
+    def from_json(cls, listed: dict[str, Any], inspected: dict[str, Any]) -> Machine:
+        """Build from the machine's `machine list` and `machine inspect` entries."""
         return cls(
             name=listed["Name"],
             running=bool(listed.get("Running")),
@@ -50,23 +49,25 @@ def _pick(machines: list[dict[str, Any]]) -> dict[str, Any] | None:
     return None
 
 
-def find_machine(runner: Runner) -> Machine | None:
-    """The machine to use: the default one, else the first running one, else the first."""
-    listed = runner.run(["podman", "machine", "list", "--format", "json"])
-    if not listed.ok:
-        return None
+def _read_json(runner: Runner, command: list[str]) -> list[dict[str, Any]]:
+    """The list a Podman command prints; CommandError, never a guess, if it can't be read."""
+    action = " ".join(command[:3])
+    printed = runner.run(command).require(action).stdout
     try:
-        chosen = _pick(json.loads(listed.stdout or "[]"))
-    except ValueError:
-        return None
+        return json.loads(printed or "[]") or []  # Go prints an empty list as null
+    except ValueError as error:
+        raise CommandError(f"{action} printed something other than JSON:\n{printed[:200]}") from error
+
+
+def find_machine(runner: Runner) -> Machine | None:
+    """The machine to use: the default one, else the first running one, else the first; None if there is none."""
+    chosen = _pick(_read_json(runner, ["podman", "machine", "list", "--format", "json"]))
     if chosen is None:
         return None
-    inspected = runner.run(["podman", "machine", "inspect", chosen["Name"]])
-    details = None
-    if inspected.ok:
-        with contextlib.suppress(ValueError, IndexError, TypeError):
-            details = json.loads(inspected.stdout)[0]
-    return Machine.from_json(chosen, details)
+    inspected = _read_json(runner, ["podman", "machine", "inspect", chosen["Name"]])
+    if not inspected:
+        raise CommandError(f"podman machine inspect knows nothing about {chosen['Name']}")
+    return Machine.from_json(chosen, inspected[0])
 
 
 def remove_reserved_name_file(path: Path) -> None:

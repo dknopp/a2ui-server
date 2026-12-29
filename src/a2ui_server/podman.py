@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,17 +20,17 @@ IGNORED_FOLDERS = frozenset({"node_modules", "dist", "data", "tests"})
 def source_hash(app_dir: Path) -> str:
     """A short hash of the files the image is built from, so a changed source gives a new image tag."""
     digest = hashlib.sha256()
-    files = [path for path in app_dir.rglob("*") if path.is_file()]
+    # Skipped before listing: node_modules alone holds tens of thousands of files.
+    entries = [entry for entry in app_dir.iterdir() if entry.name not in IGNORED_FOLDERS]
+    files = [path for entry in entries for path in (entry, *entry.rglob("*")) if path.is_file()]
     for path in sorted(files, key=lambda file: file.relative_to(app_dir).as_posix()):
-        relative = path.relative_to(app_dir)
-        if relative.parts[0] in IGNORED_FOLDERS:
-            continue
-        digest.update(relative.as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
+        digest.update(path.relative_to(app_dir).as_posix().encode() + b"\0" + path.read_bytes() + b"\0")
     return digest.hexdigest()[:12]
 
 
+@functools.cache
 def image_tag(settings: Settings) -> str:
-    """The full name of the image for the current source."""
+    """The full name of the image for the source as it was when this run first asked."""
     return f"{IMAGE_NAME}:{source_hash(settings.app_dir)}"
 
 
@@ -40,44 +41,61 @@ def is_rootless(runner: Runner) -> bool:
     return result.stdout.strip() == "true"
 
 
-def user_options(settings: Settings, rootless: bool) -> list[str]:
-    """Run the process as the user who owns the data folder, so it can write there and the files stay theirs."""
-    if settings.host_user is None:
-        return []  # Windows folders are writable for every user inside the machine
-    if rootless:
-        return ["--userns", "keep-id:uid=1000,gid=1000"]  # 1000 is the image's own user
-    return ["--user", settings.host_user]
+@dataclass(frozen=True)
+class ContainerSpec:
+    """How the canvas container should be run."""
 
+    settings: Settings
+    rootless: bool  # Podman runs containers as an ordinary user
 
-def container_options(settings: Settings, rootless: bool) -> list[str]:
-    """The `podman run` options that decide how the container behaves."""
-    if settings.network is NetworkMode.HOST:
-        network = ["--network", "host", "--env", "A2UI_HOST=127.0.0.1"]
-    else:
+    @property
+    def user_options(self) -> list[str]:
+        """Run the process as the user who owns the data folder, so it can write there and the files stay theirs."""
+        if self.settings.host_user is None:
+            return []  # Windows folders are writable for every user inside the machine
+        if self.rootless:
+            return ["--userns", "keep-id:uid=1000,gid=1000"]  # 1000 is the image's own user
+        return ["--user", self.settings.host_user]
+
+    @property
+    def network_options(self) -> list[str]:
+        """Reachable from this computer only, on either kind of network."""
+        if self.settings.network is NetworkMode.HOST:
+            return ["--network", "host", "--env", "A2UI_HOST=127.0.0.1"]
         # 0.0.0.0 inside the container's own network; only the published 127.0.0.1 port reaches it.
-        network = ["--publish", f"127.0.0.1:{settings.port}:{settings.port}", "--env", "A2UI_HOST=0.0.0.0"]
-    return [
-        *network,
-        "--env",
-        f"A2UI_PORT={settings.port}",
-        *user_options(settings, rootless),
-        "--volume",
-        f"{settings.data_dir}:/data{':Z' if settings.relabel_data else ''}",
-        "--restart",
-        "always",
-        "--read-only",
-        "--cap-drop",
-        "all",
-        "--security-opt",
-        "no-new-privileges",
-    ]
+        port = self.settings.port
+        return ["--publish", f"127.0.0.1:{port}:{port}", "--env", "A2UI_HOST=0.0.0.0"]
 
+    @property
+    def options(self) -> list[str]:
+        """The `podman run` options that decide how the container behaves."""
+        return [
+            *self.network_options,
+            "--env",
+            f"A2UI_PORT={self.settings.port}",
+            *self.user_options,
+            "--volume",
+            f"{self.settings.data_dir}:/data{':Z' if self.settings.relabel_data else ''}",
+            "--restart",
+            "always",
+            "--read-only",
+            "--cap-drop",
+            "all",
+            "--security-opt",
+            "no-new-privileges",
+        ]
 
-def config_hash(settings: Settings, rootless: bool) -> str:
-    """Identifies the image and options a container was started with."""
-    return hashlib.sha256(
-        "\0".join([image_tag(settings), *container_options(settings, rootless)]).encode()
-    ).hexdigest()[:16]
+    @property
+    def fingerprint(self) -> str:
+        """Identifies the image and options; the container is labelled with it."""
+        return hashlib.sha256("\0".join([image_tag(self.settings), *self.options]).encode()).hexdigest()[:16]
+
+    @property
+    def run_command(self) -> list[str]:
+        """The command that creates and starts the container."""
+        label = f"{CONFIG_LABEL}={self.fingerprint}"
+        command = ["podman", "run", "--detach", "--name", CONTAINER, "--label", label]
+        return [*command, *self.options, image_tag(self.settings)]
 
 
 @dataclass(frozen=True)
@@ -85,12 +103,12 @@ class ContainerState:
     """The canvas container as Podman reports it."""
 
     status: str
-    config: str  # the hash a2ui-server labelled it with; empty for a container it did not create
+    fingerprint: str  # what a2ui-server labelled it with; empty for a container it did not create
 
     @property
     def is_ours(self) -> bool:
         """True if a2ui-server created it."""
-        return bool(self.config)
+        return bool(self.fingerprint)
 
     @property
     def is_running(self) -> bool:
@@ -157,6 +175,9 @@ class Container(Step):
         self.runner = runner
         self.settings = settings
 
+    def _wanted(self) -> ContainerSpec:
+        return ContainerSpec(self.settings, is_rootless(self.runner))
+
     def check(self) -> Status:
         """CHANGE if it is missing, stopped or outdated; FAIL if the name belongs to someone else's container."""
         current = inspect_container(self.runner)
@@ -166,7 +187,7 @@ class Container(Step):
             return Status.fail(
                 f"a container named {CONTAINER} exists that a2ui-server did not create; rename or remove it"
             )
-        if current.config != config_hash(self.settings, is_rootless(self.runner)):
+        if current.fingerprint != self._wanted().fingerprint:
             return Status.change(f"recreate {CONTAINER} with the new image or options (surfaces are kept)")
         if not current.is_running:
             return Status.change(f"start {CONTAINER} (it is {current.status})")
@@ -174,17 +195,14 @@ class Container(Step):
 
     def apply(self) -> None:
         """Start the container if it is current; otherwise replace it. Surfaces live outside it."""
-        rootless = is_rootless(self.runner)
-        wanted = config_hash(self.settings, rootless)
+        wanted = self._wanted()
         current = inspect_container(self.runner)
-        if current is not None and current.config == wanted:
+        if current is not None and current.fingerprint == wanted.fingerprint:
             self.runner.run(["podman", "start", CONTAINER]).require("podman start")
             return
         if current is not None:
             self.runner.run(["podman", "rm", "--force", CONTAINER]).require("podman rm")
-        options = container_options(self.settings, rootless)
-        command = ["podman", "run", "--detach", "--name", CONTAINER, "--label", f"{CONFIG_LABEL}={wanted}", *options]
-        self.runner.run([*command, image_tag(self.settings)]).require("podman run")
+        self.runner.run(wanted.run_command).require("podman run")
         self._remove_old_images()
 
     def _remove_old_images(self) -> None:
