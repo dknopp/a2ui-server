@@ -240,5 +240,5 @@ test('refuses other hosts, other origins and paths outside the page folder', asy
 });
 
 test('every session is pointed to the layouts when it connects', () => {
-  assert.match(client.getInstructions() ?? '', /a2ui:show skill.*references\/patterns\.md/);
+  assert.match(client.getInstructions() ?? '', /a2ui:show skill.*references\/patterns\.md.*task board/);
 });

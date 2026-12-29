@@ -1,6 +1,6 @@
 [project]
 name = "a2ui-server"
-version = "0.2.1"
+version = "0.3.0"
 description = "Runs a local A2UI canvas on Podman, so Claude can show dashboards, reports and forms"
 readme = "README.md"
 license = "MIT"

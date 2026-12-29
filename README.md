@@ -137,8 +137,8 @@ One Node process serves the page, the event stream and the MCP endpoint. Every s
 A2UI's own message processor, in strict mode, before it is shown, so a mistake comes back to Claude
 as an error instead of reaching you as a blank page.
 
-The catalog is A2UI's basic one plus six components it lacks: `Grid`, `Stat`, `Chart`, `Table`,
-`Badge` and `Meter`.
+The catalog is A2UI's basic one plus seven components it lacks: `Grid`, `Stat`, `Chart`, `Table`,
+`Badge`, `Meter` and `Board`.
 
 | Tool | What it does |
 |---|---|

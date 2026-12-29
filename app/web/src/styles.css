@@ -371,6 +371,10 @@ main {
   line-height: 1;
 }
 
+.tone-active {
+  background: var(--accent);
+}
+
 .tone-good {
   background: var(--good);
 }
@@ -421,6 +425,147 @@ main {
 
 .meter-fill.tone-neutral {
   background: var(--series-1);
+}
+
+/* The lanes share a row while each has room, and wrap when they don't. A closed lane takes only what its label needs. */
+.board-item {
+  width: 100%;
+}
+
+.board {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.board-lane {
+  --edge: var(--axis);
+  flex: 1 1 190px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--hover);
+}
+
+.board-lane:not([open]) {
+  flex: 0 0 auto;
+}
+
+.edge-active {
+  --edge: var(--accent);
+}
+
+.edge-good {
+  --edge: var(--good);
+}
+
+.edge-warning {
+  --edge: var(--warning);
+}
+
+.edge-critical {
+  --edge: var(--critical);
+}
+
+.board-lane summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.board-lane summary::-webkit-details-marker {
+  display: none;
+}
+
+.board-lane summary::after {
+  content: 'expand_more' / '';
+  margin-left: auto;
+  color: var(--ink-2);
+  font-family: 'Material Icons';
+  font-size: 18px;
+  line-height: 1;
+  font-feature-settings: 'liga';
+}
+
+.board-lane[open] summary::after {
+  content: 'expand_less' / '';
+}
+
+.board-lane-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.board-lane ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-lane li:first-child {
+  margin-top: 8px;
+}
+
+.board-lane .quiet {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.board-empty {
+  padding: 8px 4px;
+}
+
+.board-card {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+
+.board-card strong {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.board-card p {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.board-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.board-card .badge {
+  white-space: normal;
+}
+
+.board-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.8125rem;
+}
+
+.board-links a {
+  color: var(--accent);
 }
 
 .table-scroll {
@@ -501,6 +646,11 @@ th button {
 
   main {
     padding: 16px 16px 48px;
+  }
+
+  .board-lane,
+  .board-lane:not([open]) {
+    flex: 1 1 100%;
   }
 }
 

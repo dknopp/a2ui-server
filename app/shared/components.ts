@@ -15,8 +15,8 @@ const Format = z
 export type ValueFormat = z.infer<typeof Format>;
 
 const Tone = z
-  .enum(['neutral', 'good', 'warning', 'critical'])
-  .describe('Meaning of the value; shown with an icon as well as a color.');
+  .enum(['neutral', 'active', 'good', 'warning', 'critical'])
+  .describe('Meaning of the value; shown with an icon as well as a color. "active" is for work under way.');
 export type ToneName = z.infer<typeof Tone>;
 
 const weight = z.number().describe('Relative width inside a Row, like CSS flex-grow.').optional();
@@ -118,4 +118,31 @@ export const MeterApi = {
     .describe('Progress or usage bar.'),
 };
 
-export const CANVAS_COMPONENTS = [GridApi, StatApi, ChartApi, TableApi, BadgeApi, MeterApi];
+const Lane = z
+  .object({
+    key: z.string().describe("What an item's `lane` says to be in this lane."),
+    label: z.string(),
+    tone: Tone.optional(),
+    folded: z.boolean().describe('Start closed, showing only the label and count. For finished work.').optional(),
+  })
+  .strict();
+export type BoardLane = z.infer<typeof Lane>;
+
+export const BoardApi = {
+  name: 'Board',
+  schema: z
+    .object({
+      lanes: z.array(Lane).min(1).max(8).describe('In the order work moves through them.'),
+      items: describe(
+        'DynamicValue',
+        'Array of {key, title, lane, summary?, tag?, links?: [{label, url}]}; bind it with {"@path": "/..."}. ' +
+          '`lane` is the key of a lane, `summary` is plain text, and `url` must be http or https. ' +
+          'Move a card by updating only its lane, e.g. {"path": "/items/3/lane", "value": "done"}.',
+      ),
+      weight,
+    })
+    .strict()
+    .describe('Lanes of cards colored by lane, for tasks, tickets or pull requests by stage.'),
+};
+
+export const CANVAS_COMPONENTS = [GridApi, StatApi, ChartApi, TableApi, BadgeApi, MeterApi, BoardApi];

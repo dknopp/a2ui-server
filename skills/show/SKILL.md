@@ -1,5 +1,5 @@
 ---
-description: Show the user an interactive page instead of text, on their local A2UI canvas - dashboards, reports with charts, sortable tables, forms, pickers and review queues. Use when the user asks for a dashboard, report, chart, form or UI; when an answer has several numbers to compare or a table too big to read in chat; or when you need several related answers or a choice among many items. Not for a short answer, a single question, or a page to share with other people.
+description: Show the user an interactive page instead of text, on their local A2UI canvas - dashboards, reports with charts, sortable tables, task boards, forms, pickers and review queues. Use when the user asks for a dashboard, report, chart, form or UI; when an answer has several numbers to compare or a table too big to read in chat; or when you need several related answers or a choice among many items. Not for a short answer, a single question, or a page to share with other people.
 argument-hint: "[what to show]"
 allowed-tools: mcp__a2ui__components, mcp__a2ui__render, mcp__a2ui__update, mcp__a2ui__wait_for_action, mcp__a2ui__list_surfaces, mcp__a2ui__read_surface, Bash(uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}" a2ui-server --open *)
 ---
@@ -11,7 +11,7 @@ If the `a2ui` tools are missing, the canvas isn't connected. Answer in text, and
 ## Steps
 
 1. **Get the real data first.** Never fill a dashboard with invented numbers. If some data is unavailable, leave it out and say so on the page.
-2. **Pick a shape** from [references/patterns.md](references/patterns.md), which has a working example of each: dashboard, report, form, review queue, ticket board (issues, tickets or pull requests by stage), work summary (what the user has been working on).
+2. **Pick a shape** from [references/patterns.md](references/patterns.md), which has a working example of each: dashboard, report, form, review queue, task board (tasks, issues, tickets or pull requests in lanes), work summary (what the user has been working on).
 3. Call `components` once per conversation for the catalog and binding rules. Call it with names for the full schema of a component you're unsure of.
 4. Call `list_surfaces` if this might continue something already on the page. Change that surface with `update` rather than making a near-copy.
 5. Call `render`. Put values in `data` and bind them with `@path`, so a later `update` can change numbers without resending components.
@@ -38,7 +38,7 @@ If the `a2ui` tools are missing, the canvas isn't connected. Answer in text, and
 The user pins the surfaces they keep coming back to; `list_surfaces` marks them `pinned`.
 
 - If they ask for something a pinned surface already shows, refresh that one instead of rendering a new surface.
-- After finishing work a pinned surface covers, refresh it without being asked. A "What I've been working on" page gets what was just finished; a ticket board gets the new stage.
+- After finishing work a pinned surface covers, refresh it without being asked. A "What I've been working on" page gets what was just finished; a task board gets each card's new lane, one small `update` per card.
 - Read it with `read_surface` first and keep its layout. Update everything the new data affects: rows, totals, charts, the headline and the note saying when it was read. Curate as you go, so a list doesn't grow forever.
 - Don't run `--open` for a refresh, and don't touch a pinned surface that has `pendingActions` or that your work has nothing to do with.
 

@@ -19,6 +19,7 @@ for (const [name, components, message] of [
   ['no root', [text('a')], /Missing root/],
   ['an unattached component', [text('root'), text('b')], /not reachable/],
   ['a repeated id', [column('root', 'a'), text('a'), text('a')], /"a" is used twice/],
+  ['a bad lane tone', [{id: 'root', component: 'Board', lanes: [{key: 'a', label: 'A', tone: 'purple'}], items: []}], /tone/],
   ['a bad chart kind', [{id: 'root', component: 'Chart', kind: 'pie3d', title: 'T', data: [], x: 'x', series: [{key: 'y'}]}], /kind/],
 ] as Array<[string, Component[], RegExp]>) {
   test(`rejects ${name}`, () => assert.throws(() => build(components), message));
@@ -64,6 +65,7 @@ test('the component summary covers the basic catalog and ours', () => {
   const summary = componentSummary();
   assert.match(summary, /^Chart\(kind: line\|area\|bar\|stackedBar\|horizontalBar\|donut, title: DynamicString, data: DynamicValue/m);
   assert.match(summary, /^Table\(.*rows: DynamicValue.*selected\?: DynamicStringList/m);
+  assert.match(summary, /^Board\(lanes: \{key: string, label: string, tone\?: neutral\|active\|good\|warning\|critical, folded\?: boolean\}\[\], items: DynamicValue\)/m);
   assert.match(summary, /^Button\(.*action: Action/m);
   assert.throws(() => componentSchemas(['Pie']), /Unknown component\(s\): Pie\. Available: .*Chart/);
 });
