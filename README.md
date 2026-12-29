@@ -20,10 +20,10 @@ You need [Podman](https://podman.io) and [uv](https://docs.astral.sh/uv/):
 | macOS | `brew install podman uv` (or Podman Desktop), then `podman machine init --now` |
 | Linux | Podman from your distribution; no machine needed |
 
-Then add the plugin from this folder:
+Then add the plugin:
 
 ```
-claude plugin marketplace add <path to this folder>
+claude plugin marketplace add dknopp/a2ui-server
 claude plugin install a2ui@a2ui-server
 ```
 
@@ -40,6 +40,8 @@ Start Claude, run `/a2ui:setup`, and restart Claude once it finishes. The page i
 ### Without the plugin
 
 ```
+git clone https://github.com/dknopp/a2ui-server.git
+cd a2ui-server
 uv run a2ui-server            # install or update; changes only what is missing or different
 uv run a2ui-server --check    # report what would change; change nothing
 uv run a2ui-server --doctor   # --check plus the server's log; change nothing
